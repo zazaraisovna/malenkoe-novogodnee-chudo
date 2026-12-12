@@ -45,7 +45,11 @@ function loadDraft(): GiftConfig {
 }
 
 function saveDraft(gift: GiftConfig): void {
-  sessionStorage.setItem(DRAFT_KEY, JSON.stringify(gift));
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(gift));
+  } catch {
+    // Private mode / blocked storage — draft is in-memory for this visit.
+  }
 }
 
 const STEP_COPY: Record<number, { title: string; hint: string }> = {
@@ -112,11 +116,19 @@ function thumbGift(
 }
 
 function morePresetsOpen(): boolean {
-  return sessionStorage.getItem(MORE_PRESETS_KEY) === '1';
+  try {
+    return sessionStorage.getItem(MORE_PRESETS_KEY) === '1';
+  } catch {
+    return false;
+  }
 }
 
 function setMorePresetsOpen(open: boolean): void {
-  sessionStorage.setItem(MORE_PRESETS_KEY, open ? '1' : '0');
+  try {
+    sessionStorage.setItem(MORE_PRESETS_KEY, open ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
 }
 
 export function renderConstructor(root: HTMLElement, step: number): void {
@@ -301,8 +313,12 @@ export function renderConstructor(root: HTMLElement, step: number): void {
     gift.createdAt = new Date().toISOString();
     gift.v = 1;
     saveGiftLocally(gift);
-    sessionStorage.setItem(`mnch:payload:${gift.id}`, encodeGiftPayload(gift));
-    sessionStorage.removeItem(DRAFT_KEY);
+    try {
+      sessionStorage.setItem(`mnch:payload:${gift.id}`, encodeGiftPayload(gift));
+      sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // Result can rebuild payload from localStorage; draft clear is best-effort.
+    }
     navigate({ name: 'result', id: gift.id });
   });
 

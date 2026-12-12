@@ -17,12 +17,20 @@ import { navigate } from '../router';
 import { ambientSnowHtml, showToast } from '../ui/ambient';
 
 function resolvePayload(id: string): string | null {
-  const fromSession = sessionStorage.getItem(`mnch:payload:${id}`);
-  if (fromSession) return fromSession;
+  try {
+    const fromSession = sessionStorage.getItem(`mnch:payload:${id}`);
+    if (fromSession) return fromSession;
+  } catch {
+    /* blocked sessionStorage — fall through to local gift */
+  }
   const gift = loadGiftLocally(id);
   if (!gift) return null;
   const payload = encodeGiftPayload(gift);
-  sessionStorage.setItem(`mnch:payload:${id}`, payload);
+  try {
+    sessionStorage.setItem(`mnch:payload:${id}`, payload);
+  } catch {
+    /* share URL still works from returned payload */
+  }
   return payload;
 }
 
