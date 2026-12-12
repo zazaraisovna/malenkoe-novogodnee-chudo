@@ -17,12 +17,20 @@ import { navigate } from '../router';
 import { ambientSnowHtml, showToast } from '../ui/ambient';
 
 function resolvePayload(id: string): string | null {
-  const fromSession = sessionStorage.getItem(`mnch:payload:${id}`);
-  if (fromSession) return fromSession;
+  try {
+    const fromSession = sessionStorage.getItem(`mnch:payload:${id}`);
+    if (fromSession) return fromSession;
+  } catch {
+    /* blocked sessionStorage — fall through to local gift */
+  }
   const gift = loadGiftLocally(id);
   if (!gift) return null;
   const payload = encodeGiftPayload(gift);
-  sessionStorage.setItem(`mnch:payload:${id}`, payload);
+  try {
+    sessionStorage.setItem(`mnch:payload:${id}`, payload);
+  } catch {
+    /* share URL still works from returned payload */
+  }
   return payload;
 }
 
@@ -77,7 +85,9 @@ export function renderResult(root: HTMLElement, id: string): void {
           ${
             videoCap.supported
               ? `<button type="button" class="btn btn--soft btn--block" data-video>Сохранить видео</button>`
-              : ''
+              : videoCap.unsupportedNote
+                ? `<p class="note note--center" data-video-note>${escapeHtml(videoCap.unsupportedNote)}</p>`
+                : ''
           }
           <button type="button" class="btn btn--ghost btn--block" data-copy>Скопировать ссылку</button>
           <button type="button" class="btn btn--ghost btn--block btn--quiet" data-view>Посмотреть как получатель</button>
@@ -122,17 +132,35 @@ export function renderResult(root: HTMLElement, id: string): void {
     videoBtn.textContent = 'Записываем…';
     try {
       const blob = await recordGiftVideo(gift, videoCap.mimeType);
-      const filename = `chudo-${gift.id}.${extensionForMime(videoCap.mimeType)}`;
+      const filename = `chudo-${gift.id}.${extensionForMime(blob.type || videoCap.mimeType)}`;
       videoBtn.textContent = 'Сохраняем…';
       const outcome = await saveOrShareVideo(blob, filename);
       if (outcome === 'shared') showToast('Видео готово к отправке');
       else if (outcome === 'downloaded') showToast('Видео сохранено');
+      else if (outcome === 'cancelled') showToast('Отменено');
       else showToast('Не удалось сохранить видео');
     } catch {
-      showToast('Запись не удалась');
+      showToast(
+        isAppleTouchBrowser()
+          ? 'Запись на этом устройстве не удалась — отправь ссылку'
+          : 'Запись не удалась — попробуй ещё раз или отправь ссылку',
+      );
+      // Hide flaky control after a hard failure so we stay honest.
+      videoBtn.hidden = true;
+      const note = document.createElement('p');
+      note.className = 'note note--center';
+      note.textContent =
+        'Видео здесь недоступно. Подарок по ссылке работает без записи.';
+      videoBtn.insertAdjacentElement('afterend', note);
     } finally {
       videoBtn.disabled = false;
       videoBtn.textContent = prev || 'Сохранить видео';
     }
   });
+}
+
+function isAppleTouchBrowser(): boolean {
+  const ua = navigator.userAgent;
+  if (/iPad|iPhone|iPod/.test(ua)) return true;
+  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
 }
