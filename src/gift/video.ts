@@ -56,17 +56,22 @@ function loadSvgImage(svgMarkup: string): Promise<HTMLImageElement> {
   });
 }
 
-function extractSvg(globeHtml: string): string {
+/**
+ * Turns the globe markup into a standalone SVG that can be loaded as an <img>.
+ * It is parsed as strict XML, so a duplicated attribute (e.g. a second xmlns)
+ * makes the browser refuse the whole image.
+ */
+export function extractSvg(globeHtml: string): string {
   const match = globeHtml.match(/<svg[\s\S]*<\/svg>/i);
   if (!match) throw new Error('no-svg');
+  const svg = match[0];
+  const hasNamespace = /<svg[^>]*\sxmlns\s*=/.test(svg);
   // The page stylesheet does not apply inside an SVG used as an <img>, so the
   // "lit" look (warm windows, glow) is embedded in the SVG itself.
-  return match[0]
-    .replace(
-      '<svg ',
-      '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="546" ',
-    )
-    .replace(/(<svg[^>]*>)/, `$1${LIT_SVG_STYLE}`);
+  return svg.replace(
+    /<svg\b/,
+    `<svg${hasNamespace ? '' : ' xmlns="http://www.w3.org/2000/svg"'} width="520" height="546"`,
+  ).replace(/(<svg[^>]*>)/, `$1${LIT_SVG_STYLE}`);
 }
 
 function roundRect(

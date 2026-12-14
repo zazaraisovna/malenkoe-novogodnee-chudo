@@ -128,7 +128,8 @@ export function renderResult(root: HTMLElement, id: string): void {
       if (outcome === 'shared') showToast('Видео готово к отправке');
       else if (outcome === 'downloaded') showToast('Видео сохранено');
       else showToast('Не удалось сохранить видео');
-    } catch {
+    } catch (err) {
+      console.error('Video export failed:', err);
       showToast('Запись не удалась');
     } finally {
       videoBtn.disabled = false;
