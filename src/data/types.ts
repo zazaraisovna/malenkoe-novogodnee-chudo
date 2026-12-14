@@ -4,6 +4,7 @@ export const GIFT_SCHEMA_VERSION = 1 as const;
 
 export type GlobeStyleId = 'classic' | 'pink' | 'blue';
 export type WorldId = 'cozy-house' | 'tree-gifts' | 'fairy-clearing';
+export type SignoffId = 'love' | 'warm' | 'respect' | 'plain';
 export type DecorationId = 'stars' | 'snowflakes' | 'garland' | 'small-gifts';
 
 export interface DecorationsState {
@@ -23,6 +24,8 @@ export interface GiftConfig {
   recipientName: string;
   message: string;
   senderName: string;
+  /** Closing phrase before the sender name. Old links without it fall back to 'love'. */
+  signoff: SignoffId;
   createdAt: string;
 }
 

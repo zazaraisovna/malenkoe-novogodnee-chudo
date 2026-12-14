@@ -1,10 +1,16 @@
 import type { GiftConfig } from '../data/types';
 import { escapeHtml } from '../gift/sanitize';
-import { renderGlobe } from '../globe/render';
+import { renderGlobe, setGlobeState, type GlobeState } from '../globe/render';
+import { signoffPrefix } from '../data/catalog';
 
 export interface RevealHandlers {
   onDone?: () => void;
   onCreateOwn?: () => void;
+}
+
+function signoffHtml(gift: GiftConfig): string {
+  const prefix = signoffPrefix(gift.signoff);
+  return prefix ? `${escapeHtml(prefix)}, ` : '';
 }
 
 function prefersReducedMotion(): boolean {
@@ -90,7 +96,6 @@ export function mountReveal(
   }
 
   const openBtn = root.querySelector<HTMLButtonElement>('[data-open]');
-  const globeHost = root.querySelector('[data-globe-host]');
   const copy = root.querySelector<HTMLElement>('[data-copy]');
   const openRow = root.querySelector<HTMLElement>('[data-open-row]');
   const splash = root.querySelector<HTMLElement>('[data-splash]');
@@ -104,31 +109,10 @@ export function mountReveal(
     el.classList.add('is-in');
   };
 
-  const paintGlobe = (state: {
-    snowing?: boolean;
-    glowing?: boolean;
-    swaying?: boolean;
-    lit?: boolean;
-    idle?: boolean;
-    bloom?: boolean;
-  }) => {
-    if (!globeHost) return;
-    const classes = [
-      state.idle ? 'is-idle' : '',
-      state.bloom ? 'is-bloom' : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-    globeHost.innerHTML = renderGlobe({
-      gift,
-      size: 'hero',
-      snowing: state.snowing,
-      glowing: state.glowing,
-      swaying: state.swaying,
-      lit: state.lit,
-      className: classes,
-    });
-  };
+  // The globe is rendered once; later steps only toggle classes, so the
+  // glow / window light fade in smoothly and the snow never restarts.
+  const globeEl = root.querySelector('[data-globe]');
+  const setGlobe = (state: GlobeState) => setGlobeState(globeEl, state);
 
   const runSequence = async () => {
     if (cancelled) return;
@@ -139,25 +123,19 @@ export function mountReveal(
     splash?.classList.add('is-soft');
 
     // Expressive open, still light for mobile
-    paintGlobe({ swaying: true, glowing: false, snowing: true, lit: false, bloom: true });
+    setGlobe({ idle: false, bloom: true });
     await wait(450);
     if (cancelled) return;
 
-    paintGlobe({ swaying: true, glowing: true, snowing: true, lit: false, bloom: true });
+    setGlobe({ glowing: true });
     await wait(700);
     if (cancelled) return;
 
-    paintGlobe({ swaying: true, glowing: true, snowing: true, lit: true, bloom: true });
+    setGlobe({ lit: true });
     await wait(900);
     if (cancelled) return;
 
-    paintGlobe({
-      swaying: true,
-      glowing: true,
-      snowing: true,
-      lit: true,
-      idle: true,
-    });
+    setGlobe({ bloom: false, idle: true });
     await wait(350);
     if (cancelled) return;
 
@@ -182,7 +160,7 @@ export function mountReveal(
 
     showLine(
       'from',
-      `С любовью, <strong>${escapeHtml(gift.senderName)}</strong>`,
+      `${signoffHtml(gift)}<strong>${escapeHtml(gift.senderName)}</strong>`,
     );
     await wait(320);
     if (cancelled) return;

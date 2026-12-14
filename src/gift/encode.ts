@@ -3,8 +3,10 @@ import {
   GIFT_SCHEMA_VERSION,
   type GiftConfig,
   type GlobeStyleId,
+  type SignoffId,
   type WorldId,
 } from '../data/types';
+import { SIGNOFF_IDS } from '../data/catalog';
 import { LIMITS, sanitizeText } from './sanitize';
 
 const STYLES: GlobeStyleId[] = ['classic', 'pink', 'blue'];
@@ -59,6 +61,7 @@ export function createBlankGift(): GiftConfig {
     recipientName: '',
     message: '',
     senderName: '',
+    signoff: 'love',
     createdAt: new Date().toISOString(),
   };
 }
@@ -89,7 +92,12 @@ export function normalizeGift(raw: Partial<GiftConfig>): GiftConfig | null {
     LIMITS.recipientName,
   );
   const senderName = sanitizeText(String(raw.senderName ?? ''), LIMITS.senderName);
-  const message = sanitizeText(String(raw.message ?? ''), LIMITS.message);
+  const message = sanitizeText(String(raw.message ?? ''), LIMITS.message, {
+    multiline: true,
+  });
+  const signoff = SIGNOFF_IDS.includes(raw.signoff as SignoffId)
+    ? (raw.signoff as SignoffId)
+    : 'love';
 
   if (!recipientName || !senderName || !message) return null;
 
@@ -102,6 +110,7 @@ export function normalizeGift(raw: Partial<GiftConfig>): GiftConfig | null {
     recipientName,
     message,
     senderName,
+    signoff,
     createdAt:
       typeof raw.createdAt === 'string' && raw.createdAt
         ? raw.createdAt

@@ -1,4 +1,4 @@
-import { parseRoute } from './router';
+import { onNavigate, parseRoute } from './router';
 import { renderHome } from './screens/home';
 import { renderConstructor } from './screens/constructor';
 import { renderResult } from './screens/result';
@@ -36,7 +36,9 @@ export function startApp(root: HTMLElement): void {
     window.scrollTo(0, 0);
   };
 
-  window.addEventListener('hashchange', render);
+  // popstate fires on back/forward AND on manual hash edits; listening to
+  // hashchange as well would render every history step twice.
   window.addEventListener('popstate', render);
+  onNavigate(render);
   render();
 }

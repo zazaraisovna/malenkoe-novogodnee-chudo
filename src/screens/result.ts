@@ -119,7 +119,7 @@ export function renderResult(root: HTMLElement, id: string): void {
     if (!videoCap.mimeType) return;
     videoBtn.disabled = true;
     const prev = videoBtn.textContent;
-    videoBtn.textContent = 'Записываем…';
+    videoBtn.textContent = 'Записываем… не закрывай вкладку';
     try {
       const blob = await recordGiftVideo(gift, videoCap.mimeType);
       const filename = `chudo-${gift.id}.${extensionForMime(videoCap.mimeType)}`;

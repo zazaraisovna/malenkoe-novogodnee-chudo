@@ -12,8 +12,7 @@ export interface GlobeRenderOptions {
   thumb?: boolean;
 }
 
-function worldSvg(world: WorldId, lit: boolean, uid: string): string {
-  const warm = lit ? '#ffe7a0' : '#b7d0db';
+function worldSvg(world: WorldId, uid: string): string {
   switch (world) {
     case 'cozy-house':
       return `
@@ -32,9 +31,9 @@ function worldSvg(world: WorldId, lit: boolean, uid: string): string {
           <path d="M68 120h64l-32-30-32 30z" fill="#e8a0a8"/>
           <path d="M68 120h64l-32-30-32 30z" fill="url(#roofPink-${uid})" opacity=".9"/>
           <path d="M92 96h16v10H92z" fill="#d48993"/>
-          <rect class="${lit ? 'globe-window-lit' : ''}" x="80" y="128" width="14" height="12" rx="2" fill="${warm}"/>
+          <rect class="globe-window" x="80" y="128" width="14" height="12" rx="2" fill="#b7d0db"/>
           <path d="M87 128v12M80 134h14" stroke="#f7f0c8" stroke-opacity=".55" stroke-width="1"/>
-          <rect class="${lit ? 'globe-window-lit' : ''}" x="106" y="128" width="14" height="12" rx="2" fill="${warm}"/>
+          <rect class="globe-window" x="106" y="128" width="14" height="12" rx="2" fill="#b7d0db"/>
           <path d="M113 128v12M106 134h14" stroke="#f7f0c8" stroke-opacity=".55" stroke-width="1"/>
           <rect x="94" y="134" width="12" height="16" rx="1.5" fill="#8b6b5a"/>
           <circle cx="103" cy="142" r="1.1" fill="#e8c97a"/>
@@ -43,7 +42,7 @@ function worldSvg(world: WorldId, lit: boolean, uid: string): string {
           <path d="M54 118l7 12H47z" fill="#4f7d62"/>
           <rect x="52" y="140" width="4" height="6" rx="1" fill="#8b6b5a"/>
           <!-- smoke -->
-          <g class="house-smoke" opacity="${lit ? '.7' : '.35'}">
+          <g class="house-smoke">
             <circle cx="100" cy="84" r="3.2" fill="#fff"/>
             <circle cx="104" cy="78" r="2.4" fill="#fff"/>
             <circle cx="98" cy="74" r="2" fill="#fff"/>
@@ -59,7 +58,7 @@ function worldSvg(world: WorldId, lit: boolean, uid: string): string {
           <path d="M100 86l34 32H66z" fill="#4f7d62"/>
           <path d="M100 104l38 30H62z" fill="#5c8a6e"/>
           <path d="M100 72l30 30H70z" fill="#fff" opacity=".08"/>
-          <circle cx="100" cy="70" r="5" fill="#e8c97a" class="${lit ? 'globe-star-lit' : ''}"/>
+          <circle cx="100" cy="70" r="5" fill="#e8c97a" class="globe-star"/>
           <circle cx="100" cy="70" r="2.2" fill="#fff8e0"/>
           <!-- ornaments -->
           <circle cx="88" cy="100" r="2.4" fill="#f2c9d4"/>
@@ -88,8 +87,8 @@ function worldSvg(world: WorldId, lit: boolean, uid: string): string {
           <path d="M78 108l14 22H64z" fill="#4f7d62"/>
           <path d="M134 126l14 24h-28z" fill="#5c8a6e"/>
           <path d="M134 116l11 18h-22z" fill="#4f7d62"/>
-          <circle cx="100" cy="116" r="14" fill="${lit ? '#ffe9b0' : '#f7f0d8'}" class="${lit ? 'globe-clearing-glow' : ''}" opacity=".55"/>
-          <circle cx="100" cy="116" r="8" fill="${lit ? '#ffe9b0' : '#f7f0d8'}" opacity=".95"/>
+          <circle cx="100" cy="116" r="14" fill="#f7f0d8" class="globe-clearing-halo" opacity=".55"/>
+          <circle cx="100" cy="116" r="8" fill="#f7f0d8" class="globe-clearing-core" opacity=".95"/>
           <circle cx="100" cy="116" r="3.2" fill="#fff8e8"/>
           <path d="M90 150c8-12 14-16 20-8 5-10 12-12 20 4" fill="none" stroke="#c9b28a" stroke-width="2.2" stroke-linecap="round"/>
           <circle cx="68" cy="142" r="3.2" fill="#f2c9d4"/>
@@ -100,11 +99,11 @@ function worldSvg(world: WorldId, lit: boolean, uid: string): string {
   }
 }
 
-function decorationsSvg(d: DecorationsState, lit: boolean): string {
+function decorationsSvg(d: DecorationsState): string {
   const parts: string[] = [];
   if (d.stars) {
     parts.push(`
-      <g class="deco-stars ${lit ? 'is-lit' : ''}">
+      <g class="deco-stars">
         <path d="M50 54l1.8 3.8 3.8 1.8-3.8 1.8L50 65.2l-1.8-3.8-3.8-1.8 3.8-1.8z" fill="#e8c97a"/>
         <path d="M150 62l1.4 2.8 2.8 1.4-2.8 1.4L150 71.4l-1.4-2.8-2.8-1.4 2.8-1.4z" fill="#ffe9b0"/>
         <path d="M120 46l1.1 2.4 2.4 1.1-2.4 1.1L120 53.1l-1.1-2.4-2.4-1.1 2.4-1.1z" fill="#e8c97a"/>
@@ -131,7 +130,7 @@ function decorationsSvg(d: DecorationsState, lit: boolean): string {
   }
   if (d.garland) {
     parts.push(`
-      <g class="deco-garland ${lit ? 'is-lit' : ''}">
+      <g class="deco-garland">
         <path d="M44 90c22 20 40 12 56 0s36-16 56 8" fill="none" stroke="#cbbfe0" stroke-width="2.2" stroke-linecap="round"/>
         <circle cx="58" cy="98" r="2.6" fill="#f2c9d4"/>
         <circle cx="82" cy="104" r="2.6" fill="#e8c97a"/>
@@ -210,6 +209,82 @@ function snowLayerMarkup(): string {
     }).join('')}`;
 }
 
+export interface GlobeState {
+  snowing?: boolean;
+  glowing?: boolean;
+  swaying?: boolean;
+  lit?: boolean;
+  idle?: boolean;
+  bloom?: boolean;
+}
+
+const STATE_CLASSES: Record<keyof GlobeState, string> = {
+  snowing: 'is-snowing',
+  glowing: 'is-glowing',
+  swaying: 'is-swaying',
+  lit: 'is-lit',
+  idle: 'is-idle',
+  bloom: 'is-bloom',
+};
+
+/**
+ * Switches visual state on an already-rendered globe by toggling classes.
+ * Nothing is re-created, so CSS transitions (window light, glow) stay smooth
+ * and the falling snow does not restart. Omitted keys are left unchanged.
+ */
+export function setGlobeState(globe: Element | null, state: GlobeState): void {
+  if (!globe) return;
+  (Object.keys(STATE_CLASSES) as (keyof GlobeState)[]).forEach((key) => {
+    if (state[key] === undefined) return;
+    globe.classList.toggle(STATE_CLASSES[key], Boolean(state[key]));
+  });
+}
+
+/**
+ * Updates style / world / decorations of an already-rendered globe in place.
+ * The snow layer and the glass element are untouched, so the snowfall keeps going.
+ */
+export function patchGlobe(
+  globe: Element | null,
+  gift: Pick<GiftConfig, 'style' | 'world' | 'decorations'>,
+): void {
+  if (!globe) return;
+  const uid = (globe as HTMLElement).dataset.uid;
+  if (!uid) return;
+
+  const glass = styleGlass(gift.style, uid);
+  const setAttrs = (slot: string, attrs: Record<string, string>) => {
+    const el = globe.querySelector(`[data-slot="${slot}"]`);
+    if (!el) return;
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+  };
+  setAttrs('glass', { fill: glass.fill });
+  setAttrs('tint', { fill: glass.tint });
+  setAttrs('stroke', { stroke: glass.stroke });
+  setAttrs('rim', { stroke: glass.rim });
+
+  const world = globe.querySelector('[data-slot="world"]');
+  if (world) world.innerHTML = worldSvg(gift.world, uid);
+  const deco = globe.querySelector('[data-slot="deco"]');
+  if (deco) deco.innerHTML = decorationsSvg(gift.decorations);
+
+  (['classic', 'pink', 'blue'] as GlobeStyleId[]).forEach((id) => {
+    globe.classList.toggle(`snow-globe--${id}`, id === gift.style);
+  });
+}
+
+/**
+ * CSS for the "lit" look, for SVG rendered outside the page (video export),
+ * where the page stylesheet does not apply.
+ */
+export const LIT_SVG_STYLE = `<style>
+  .globe-window{fill:#ffe7a0;filter:drop-shadow(0 0 6px rgba(255,231,160,.95))}
+  .globe-warmlite{opacity:1}
+  .house-smoke{opacity:.7}
+  .globe-clearing-halo,.globe-clearing-core{fill:#ffe9b0}
+  .globe-clearing-halo{filter:drop-shadow(0 0 12px rgba(255,233,176,.9))}
+</style>`;
+
 export function renderGlobe(options: GlobeRenderOptions): string {
   const { gift } = options;
   const size = options.size ?? 'md';
@@ -229,10 +304,9 @@ export function renderGlobe(options: GlobeRenderOptions): string {
     .join(' ');
 
   const glass = styleGlass(gift.style, uid);
-  const lit = Boolean(options.lit);
 
   return `
-    <div class="${classes}" data-globe role="img" aria-label="Снежный шар">
+    <div class="${classes}" data-globe data-uid="${uid}" role="img" aria-label="Снежный шар">
       <div class="snow-globe__shine" aria-hidden="true"></div>
       <div class="snow-globe__shine snow-globe__shine--side" aria-hidden="true"></div>
       <svg class="snow-globe__svg" viewBox="0 0 200 214" xmlns="http://www.w3.org/2000/svg">
@@ -284,15 +358,15 @@ export function renderGlobe(options: GlobeRenderOptions): string {
         <circle cx="100" cy="186" r="3" fill="#e8c97a" opacity=".85"/>
 
         <g clip-path="url(#globeClip-${uid})">
-          <circle cx="100" cy="94" r="78" fill="${glass.fill}"/>
+          <circle data-slot="glass" cx="100" cy="94" r="78" fill="${glass.fill}"/>
           <ellipse cx="100" cy="148" rx="70" ry="28" fill="url(#ground-${uid})"/>
-          ${lit ? `<circle cx="100" cy="120" r="55" fill="url(#warmLite-${uid})"/>` : ''}
-          ${worldSvg(gift.world, lit, uid)}
-          ${decorationsSvg(gift.decorations, lit)}
+          <circle class="globe-warmlite" cx="100" cy="120" r="55" fill="url(#warmLite-${uid})"/>
+          <g data-slot="world">${worldSvg(gift.world, uid)}</g>
+          <g data-slot="deco">${decorationsSvg(gift.decorations)}</g>
           <g class="snow-globe__snow-layers" aria-hidden="true">
             ${snowLayerMarkup()}
           </g>
-          <circle cx="100" cy="94" r="78" fill="${glass.tint}"/>
+          <circle data-slot="tint" cx="100" cy="94" r="78" fill="${glass.tint}"/>
           <!-- glass reflections -->
           <path d="M48 56c20-30 58-40 88-24" fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="5" stroke-linecap="round"/>
           <path d="M44 88c8-18 18-28 28-34" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/>
@@ -300,8 +374,8 @@ export function renderGlobe(options: GlobeRenderOptions): string {
           <ellipse cx="148" cy="118" rx="8" ry="18" fill="#fff" fill-opacity=".08"/>
         </g>
 
-        <circle cx="100" cy="94" r="78" fill="none" stroke="${glass.stroke}" stroke-width="3.2"/>
-        <circle cx="100" cy="94" r="81" fill="none" stroke="${glass.rim}" stroke-opacity=".28" stroke-width="1.2"/>
+        <circle data-slot="stroke" cx="100" cy="94" r="78" fill="none" stroke="${glass.stroke}" stroke-width="3.2"/>
+        <circle data-slot="rim" cx="100" cy="94" r="81" fill="none" stroke="${glass.rim}" stroke-opacity=".28" stroke-width="1.2"/>
       </svg>
       <div class="snow-globe__glow" aria-hidden="true"></div>
     </div>

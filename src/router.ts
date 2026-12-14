@@ -40,6 +40,14 @@ export function routeToHash(route: AppRoute): string {
   }
 }
 
+const navigateListeners = new Set<() => void>();
+
+/** Called after navigate(); browser back/forward is covered by `popstate`. */
+export function onNavigate(listener: () => void): () => void {
+  navigateListeners.add(listener);
+  return () => navigateListeners.delete(listener);
+}
+
 export function navigate(route: AppRoute, replace = false): void {
   const next = routeToHash(route);
   if (replace) {
@@ -47,11 +55,6 @@ export function navigate(route: AppRoute, replace = false): void {
   } else {
     history.pushState(null, '', next);
   }
-  window.dispatchEvent(new HashChangeEvent('hashchange'));
-}
-
-/** @deprecated Prefer buildShareContext() from gift/share for honest local/public status. */
-export function shareUrlForPayload(payload: string): string {
-  const base = `${window.location.origin}${window.location.pathname}`;
-  return `${base}#/o/${payload}`;
+  // pushState fires no events, so notify subscribers directly.
+  navigateListeners.forEach((listener) => listener());
 }

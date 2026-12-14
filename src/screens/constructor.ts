@@ -3,6 +3,7 @@ import {
   GLOBE_STYLES,
   MESSAGE_PRESETS_MORE,
   MESSAGE_PRESETS_PRIMARY,
+  SIGNOFFS,
   WORLDS,
 } from '../data/catalog';
 import {
@@ -11,6 +12,7 @@ import {
   type DecorationId,
   type GiftConfig,
   type GlobeStyleId,
+  type SignoffId,
   type WorldId,
 } from '../data/types';
 import {
@@ -20,7 +22,12 @@ import {
 } from '../gift/encode';
 import { LIMITS, sanitizeText } from '../gift/sanitize';
 import { saveGiftLocally } from '../gift/storage';
-import { renderGlobe, renderGlobeThumb } from '../globe/render';
+import {
+  patchGlobe,
+  renderGlobe,
+  renderGlobeThumb,
+  setGlobeState,
+} from '../globe/render';
 import { navigate } from '../router';
 import { ambientSnowHtml } from '../ui/ambient';
 
@@ -127,16 +134,23 @@ export function renderConstructor(root: HTMLElement, step: number): void {
   const updateGlobe = () => {
     const globeHost = root.querySelector('[data-globe-host]');
     if (!globeHost) return;
-    globeHost.innerHTML = renderGlobe({
-      gift,
-      size: 'md',
-      // Gentle snow always while viewing the preview
-      snowing: true,
-      glowing: safeStep >= 5 || gift.decorations.garland || gift.decorations.stars,
-      lit: safeStep >= 5 || gift.decorations.garland || gift.decorations.stars,
-      swaying: true,
-      className: 'is-idle',
-    });
+    const lit = safeStep >= 5 || gift.decorations.garland || gift.decorations.stars;
+    let globe = globeHost.querySelector('[data-globe]');
+    if (!globe) {
+      // First paint only. Afterwards the globe is patched in place, so the
+      // snowfall keeps going while the person picks options.
+      globeHost.innerHTML = renderGlobe({
+        gift,
+        size: 'md',
+        snowing: true,
+        swaying: true,
+        className: 'is-idle',
+      });
+      globe = globeHost.querySelector('[data-globe]');
+    } else {
+      patchGlobe(globe, gift);
+    }
+    setGlobeState(globe, { glowing: lit, lit });
   };
 
   const syncNext = () => {
@@ -162,6 +176,11 @@ export function renderConstructor(root: HTMLElement, step: number): void {
     });
     root.querySelectorAll<HTMLButtonElement>('[data-suggest]').forEach((btn) => {
       btn.classList.toggle('is-on', btn.dataset.text === gift.message);
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-signoff]').forEach((btn) => {
+      const on = btn.dataset.signoff === gift.signoff;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', String(on));
     });
     const previewNote = root.querySelector('[data-preview-name]');
     if (previewNote) {
@@ -243,6 +262,14 @@ export function renderConstructor(root: HTMLElement, step: number): void {
       });
     });
 
+    root.querySelectorAll<HTMLButtonElement>('[data-signoff]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        gift.signoff = btn.dataset.signoff as SignoffId;
+        saveDraft(gift);
+        refreshSelectionUi();
+      });
+    });
+
     root.querySelector('[data-more-presets]')?.addEventListener('click', () => {
       const next = !morePresetsOpen();
       setMorePresetsOpen(next);
@@ -283,7 +310,7 @@ export function renderConstructor(root: HTMLElement, step: number): void {
   root.querySelector('[data-next]')?.addEventListener('click', () => {
     gift.recipientName = sanitizeText(gift.recipientName, LIMITS.recipientName);
     gift.senderName = sanitizeText(gift.senderName, LIMITS.senderName);
-    gift.message = sanitizeText(gift.message, LIMITS.message);
+    gift.message = sanitizeText(gift.message, LIMITS.message, { multiline: true });
     saveDraft(gift);
 
     if (safeStep < CONSTRUCTOR_STEPS) {
@@ -389,6 +416,10 @@ function renderStepPanel(step: number, gift: GiftConfig): string {
         <div class="field">
           <label for="sender">Твоё имя</label>
           <input id="sender" data-field="senderName" maxlength="${LIMITS.senderName}" value="${escapeAttr(gift.senderName)}" placeholder="От кого подарок" autocomplete="name" enterkeyhint="done"/>
+          <div class="chips chips--signoff" role="group" aria-label="Подпись">${SIGNOFFS.map(
+            (item) =>
+              `<button type="button" class="chip" data-signoff="${item.id}" aria-pressed="false">${item.title}</button>`,
+          ).join('')}</div>
         </div>
       </form>`;
   }

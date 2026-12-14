@@ -109,18 +109,55 @@
   animation-delay: var(--d, 0s);
 }
 
-.globe-window-lit {
+/* Lit state is driven by .is-lit on .snow-globe, so toggling the class
+   animates smoothly without re-creating the SVG. */
+.globe-window {
+  transition:
+    fill 700ms ease,
+    filter 700ms ease;
+}
+
+.snow-globe.is-lit .globe-window {
+  fill: #ffe7a0;
   filter: drop-shadow(0 0 6px rgba(255, 231, 160, 0.95));
 }
 
-.globe-star-lit,
-.deco-stars.is-lit path,
-.deco-garland.is-lit circle {
-  animation: twinkle 1.8s ease-in-out infinite;
+.globe-warmlite {
+  opacity: 0;
+  transition: opacity 800ms ease;
 }
 
-.globe-clearing-glow {
+.snow-globe.is-lit .globe-warmlite {
+  opacity: 1;
+}
+
+.house-smoke {
+  opacity: 0.35;
+  transition: opacity 800ms ease;
+}
+
+.snow-globe.is-lit .house-smoke {
+  opacity: 0.7;
+}
+
+.globe-clearing-halo,
+.globe-clearing-core {
+  transition: fill 800ms ease;
+}
+
+.snow-globe.is-lit .globe-clearing-halo,
+.snow-globe.is-lit .globe-clearing-core {
+  fill: #ffe9b0;
+}
+
+.snow-globe.is-lit .globe-clearing-halo {
   filter: drop-shadow(0 0 12px rgba(255, 233, 176, 0.9));
+}
+
+.snow-globe.is-lit .globe-star,
+.snow-globe.is-lit .deco-stars path,
+.snow-globe.is-lit .deco-garland circle {
+  animation: twinkle 1.8s ease-in-out infinite;
 }
 
 @keyframes sway {
@@ -243,9 +280,9 @@
   .snow-globe.is-snowing .flake--far,
   .snow-globe.is-snowing .flake--mid,
   .snow-globe.is-snowing .flake--near,
-  .globe-star-lit,
-  .deco-stars.is-lit path,
-  .deco-garland.is-lit circle {
+  .snow-globe.is-lit .globe-star,
+  .snow-globe.is-lit .deco-stars path,
+  .snow-globe.is-lit .deco-garland circle {
     animation: none !important;
   }
 

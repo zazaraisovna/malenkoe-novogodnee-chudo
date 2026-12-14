@@ -1,4 +1,10 @@
-import type { CatalogItem, DecorationId, GlobeStyleId, WorldId } from './types';
+import type {
+  CatalogItem,
+  DecorationId,
+  GlobeStyleId,
+  SignoffId,
+  WorldId,
+} from './types';
 
 export const GLOBE_STYLES: CatalogItem<GlobeStyleId>[] = [
   {
@@ -57,7 +63,17 @@ export const MESSAGE_PRESETS_MORE = [
   'Обнимаю тебя этим маленьким чудом.',
 ] as const;
 
-export const MESSAGE_SUGGESTIONS = [
-  ...MESSAGE_PRESETS_PRIMARY,
-  ...MESSAGE_PRESETS_MORE,
+export const SIGNOFFS: CatalogItem<SignoffId>[] = [
+  { id: 'love', title: 'С любовью', hint: 'Для самых близких' },
+  { id: 'warm', title: 'С теплом', hint: 'Для друзей и родных' },
+  { id: 'respect', title: 'С уважением', hint: 'Для коллег и знакомых' },
+  { id: 'plain', title: 'Только имя', hint: 'Без слов перед именем' },
 ];
+
+export const SIGNOFF_IDS: SignoffId[] = SIGNOFFS.map((s) => s.id);
+
+/** Phrase shown before the sender name ('' for the plain signature). */
+export function signoffPrefix(id: SignoffId): string {
+  if (id === 'plain') return '';
+  return SIGNOFFS.find((s) => s.id === id)?.title ?? 'С любовью';
+}

@@ -29,13 +29,17 @@ function isLocalHost(hostname: string): boolean {
   );
 }
 
+/**
+ * Public base URL of the published site, e.g. `https://chudo.example.com`
+ * or `https://user.github.io/repo` (a sub-path is allowed). No trailing slash.
+ */
 export function getConfiguredPublicOrigin(): string | null {
   const raw = (import.meta.env.VITE_PUBLIC_ORIGIN as string | undefined)?.trim();
   if (!raw) return null;
   try {
     const url = new URL(raw);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-    return url.origin;
+    return `${url.origin}${url.pathname}`.replace(/\/+$/, '');
   } catch {
     return null;
   }
@@ -48,7 +52,7 @@ export function buildShareContext(payload: string): ShareContext {
 
   if (configured) {
     return {
-      url: `${configured}${path}${hash}`,
+      url: `${configured}/${hash}`,
       isLocalDemo: false,
       usesConfiguredOrigin: true,
       statusLabel: 'Ссылка на опубликованном домене',

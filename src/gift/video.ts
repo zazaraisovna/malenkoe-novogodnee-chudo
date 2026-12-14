@@ -1,5 +1,6 @@
 import type { GiftConfig } from '../data/types';
-import { renderGlobe } from '../globe/render';
+import { signoffPrefix } from '../data/catalog';
+import { LIT_SVG_STYLE, renderGlobe } from '../globe/render';
 
 export interface VideoCapability {
   supported: boolean;
@@ -58,10 +59,14 @@ function loadSvgImage(svgMarkup: string): Promise<HTMLImageElement> {
 function extractSvg(globeHtml: string): string {
   const match = globeHtml.match(/<svg[\s\S]*<\/svg>/i);
   if (!match) throw new Error('no-svg');
-  return match[0].replace(
-    '<svg ',
-    '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="546" ',
-  );
+  // The page stylesheet does not apply inside an SVG used as an <img>, so the
+  // "lit" look (warm windows, glow) is embedded in the SVG itself.
+  return match[0]
+    .replace(
+      '<svg ',
+      '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="546" ',
+    )
+    .replace(/(<svg[^>]*>)/, `$1${LIT_SVG_STYLE}`);
 }
 
 function roundRect(
@@ -82,6 +87,21 @@ function roundRect(
   ctx.closePath();
 }
 
+/** Canvas does not wait for web fonts, so make sure they are ready before drawing. */
+async function ensureFonts(): Promise<void> {
+  if (!('fonts' in document)) return;
+  try {
+    await Promise.all([
+      document.fonts.load('800 54px Nunito', 'Аа'),
+      document.fonts.load('600 28px Nunito', 'Аа'),
+      document.fonts.load('700 26px Nunito', 'Аа'),
+      document.fonts.load('600 58px Caveat', 'Аа'),
+    ]);
+  } catch {
+    // Fall back to the system fonts from the font stack.
+  }
+}
+
 interface SnowDot {
   x: number;
   y: number;
@@ -94,7 +114,6 @@ interface SnowDot {
 export async function recordGiftVideo(
   gift: GiftConfig,
   mimeType: string,
-  onProgress?: (phase: string) => void,
 ): Promise<Blob> {
   const width = 720;
   const height = 1280;
@@ -104,7 +123,7 @@ export async function recordGiftVideo(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('no-2d');
 
-  onProgress?.('prepare');
+  await ensureFonts();
   const globeHtml = renderGlobe({
     gift,
     size: 'hero',
@@ -143,10 +162,14 @@ export async function recordGiftVideo(
 
   const durationMs = 5200;
   const start = performance.now();
+  let last = start;
   let raf = 0;
 
   const draw = (now: number) => {
     const t = Math.min(1, (now - start) / durationMs);
+    // Frame-rate independent motion: a throttled tab gets bigger steps, not slower snow.
+    const step = Math.min(4, Math.max(0.5, (now - last) / (1000 / 60)));
+    last = now;
     const sway = Math.sin(now / 420) * 0.035;
 
     const g = ctx.createLinearGradient(0, 0, 0, height);
@@ -175,8 +198,8 @@ export async function recordGiftVideo(
     ctx.restore();
 
     for (const flake of flakes) {
-      flake.y += flake.speed;
-      flake.x += flake.drift;
+      flake.y += flake.speed * step;
+      flake.x += flake.drift * step;
       if (flake.y > height) flake.y = -6;
       if (flake.x < 0) flake.x = width;
       if (flake.x > width) flake.x = 0;
@@ -201,11 +224,16 @@ export async function recordGiftVideo(
 
     ctx.fillStyle = `rgba(44,58,71,${0.92 * fadeIn(0.62, 0.74)})`;
     ctx.font = '600 28px Nunito, system-ui, sans-serif';
-    wrapText(ctx, gift.message, width / 2, 980, width - 120, 36);
+    wrapParagraphs(ctx, gift.message, width / 2, 980, width - 120, 36);
 
     ctx.fillStyle = `rgba(90,107,120,${0.95 * fadeIn(0.76, 0.88)})`;
     ctx.font = '700 26px Nunito, system-ui, sans-serif';
-    ctx.fillText(`С любовью, ${gift.senderName}`, width / 2, 1160);
+    const prefix = signoffPrefix(gift.signoff);
+    ctx.fillText(
+      prefix ? `${prefix}, ${gift.senderName}` : gift.senderName,
+      width / 2,
+      1160,
+    );
 
     // brand footer chip
     ctx.globalAlpha = 0.85;
@@ -221,12 +249,14 @@ export async function recordGiftVideo(
       raf = requestAnimationFrame(draw);
     } else {
       cancelAnimationFrame(raf);
-      recorder.stop();
+      if (recorder.state === 'recording') {
+        recorder.requestData();
+        recorder.stop();
+      }
       stream.getTracks().forEach((tr) => tr.stop());
     }
   };
 
-  onProgress?.('record');
   recorder.start(100);
   raf = requestAnimationFrame(draw);
   return done;
@@ -239,7 +269,7 @@ function wrapText(
   y: number,
   maxWidth: number,
   lineHeight: number,
-): void {
+): number {
   const words = text.split(/\s+/);
   let line = '';
   let yy = y;
@@ -254,6 +284,26 @@ function wrapText(
     }
   }
   if (line) ctx.fillText(line, x, yy);
+  return yy + lineHeight;
+}
+
+/** Draws text that may contain line breaks; an empty line adds a half-line gap. */
+function wrapParagraphs(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+): void {
+  let yy = y;
+  for (const paragraph of text.split('\n')) {
+    if (!paragraph.trim()) {
+      yy += lineHeight / 2;
+      continue;
+    }
+    yy = wrapText(ctx, paragraph, x, yy, maxWidth, lineHeight);
+  }
 }
 
 export function extensionForMime(mimeType: string): string {
