@@ -1,5 +1,10 @@
 import type { GiftConfig } from '../data/types';
 import { signoffPrefix } from '../data/catalog';
+import {
+  createEngine,
+  getAudioContextCtor,
+  type SoundEngine,
+} from '../audio/engine';
 import { LIT_SVG_STYLE, renderGlobe } from '../globe/render';
 
 export interface VideoCapability {
@@ -92,6 +97,26 @@ function roundRect(
   ctx.closePath();
 }
 
+interface VideoAudio {
+  engine: SoundEngine;
+  ctx: AudioContext;
+  stream: MediaStream;
+}
+
+/** Separate, silent-to-speakers audio graph whose output is recorded into the clip. */
+function createVideoAudio(): VideoAudio | null {
+  try {
+    const Ctor = getAudioContextCtor();
+    if (!Ctor) return null;
+    const ctx = new Ctor();
+    const dest = ctx.createMediaStreamDestination();
+    void ctx.resume().catch(() => undefined);
+    return { engine: createEngine(ctx, dest), ctx, stream: dest.stream };
+  } catch {
+    return null;
+  }
+}
+
 /** Canvas does not wait for web fonts, so make sure they are ready before drawing. */
 async function ensureFonts(): Promise<void> {
   if (!('fonts' in document)) return;
@@ -120,6 +145,9 @@ export async function recordGiftVideo(
   gift: GiftConfig,
   mimeType: string,
 ): Promise<Blob> {
+  // Created first, while the click that started the export still counts as a gesture.
+  let sound = createVideoAudio();
+
   const width = 720;
   const height = 1280;
   const canvas = document.createElement('canvas');
@@ -141,10 +169,20 @@ export async function recordGiftVideo(
 
   const stream = canvas.captureStream(30);
   const chunks: BlobPart[] = [];
-  const recorder = new MediaRecorder(stream, {
-    mimeType,
-    videoBitsPerSecond: 2_500_000,
-  });
+  const recorderOptions = { mimeType, videoBitsPerSecond: 2_500_000 };
+  let recorder: MediaRecorder;
+  try {
+    if (!sound) throw new Error('no-audio');
+    recorder = new MediaRecorder(
+      new MediaStream([...stream.getVideoTracks(), ...sound.stream.getAudioTracks()]),
+      recorderOptions,
+    );
+  } catch {
+    // No audio support for this format: record the picture only.
+    void sound?.ctx.close().catch(() => undefined);
+    sound = null;
+    recorder = new MediaRecorder(stream, recorderOptions);
+  }
 
   recorder.ondataavailable = (ev) => {
     if (ev.data.size > 0) chunks.push(ev.data);
@@ -153,6 +191,7 @@ export async function recordGiftVideo(
   const done = new Promise<Blob>((resolve, reject) => {
     recorder.onerror = () => reject(new Error('recorder-error'));
     recorder.onstop = () => {
+      void sound?.ctx.close().catch(() => undefined);
       resolve(new Blob(chunks, { type: mimeType.split(';')[0] || 'video/webm' }));
     };
   });
@@ -263,6 +302,16 @@ export async function recordGiftVideo(
   };
 
   recorder.start(100);
+  if (sound) {
+    // Same story as the recipient sees: open, light, name / greeting / message / signature.
+    const { engine } = sound;
+    engine.startMusic(0.6);
+    engine.sfx.open(0);
+    engine.sfx.light(1.1);
+    [0.35, 0.48, 0.62, 0.76].forEach((p, i) => engine.sfx.line(i, p * (durationMs / 1000)));
+    engine.sfx.done(0.88 * (durationMs / 1000));
+    window.setTimeout(() => engine.stopMusic(1), durationMs - 1100);
+  }
   raf = requestAnimationFrame(draw);
   return done;
 }

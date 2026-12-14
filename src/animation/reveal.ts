@@ -2,6 +2,7 @@ import type { GiftConfig } from '../data/types';
 import { escapeHtml } from '../gift/sanitize';
 import { renderGlobe, setGlobeState, type GlobeState } from '../globe/render';
 import { signoffPrefix } from '../data/catalog';
+import { audio } from '../audio';
 
 export interface RevealHandlers {
   onDone?: () => void;
@@ -117,6 +118,10 @@ export function mountReveal(
   const runSequence = async () => {
     if (cancelled) return;
 
+    audio.unlock();
+    audio.open();
+    audio.startMusic();
+
     openRow?.remove();
     section?.setAttribute('data-phase', 'b');
     sparks?.removeAttribute('hidden');
@@ -132,6 +137,7 @@ export function mountReveal(
     if (cancelled) return;
 
     setGlobe({ lit: true });
+    audio.light();
     await wait(900);
     if (cancelled) return;
 
@@ -144,6 +150,7 @@ export function mountReveal(
     copy?.removeAttribute('hidden');
 
     showLine('name', escapeHtml(gift.recipientName));
+    audio.line(0);
     await wait(420);
     if (cancelled) return;
 
@@ -151,10 +158,12 @@ export function mountReveal(
       'greeting',
       `С Новым годом, ${escapeHtml(gift.recipientName)}!`,
     );
+    audio.line(1);
     await wait(480);
     if (cancelled) return;
 
     showLine('message', escapeHtml(gift.message));
+    audio.line(2);
     await wait(520);
     if (cancelled) return;
 
@@ -162,11 +171,13 @@ export function mountReveal(
       'from',
       `${signoffHtml(gift)}<strong>${escapeHtml(gift.senderName)}</strong>`,
     );
+    audio.line(3);
     await wait(320);
     if (cancelled) return;
 
     sparks?.setAttribute('hidden', '');
     endRow?.removeAttribute('hidden');
+    audio.done();
     handlers.onDone?.();
   };
 
@@ -182,5 +193,6 @@ export function mountReveal(
   return () => {
     cancelled = true;
     timers.forEach((id) => window.clearTimeout(id));
+    audio.stopMusic(0.8);
   };
 }
