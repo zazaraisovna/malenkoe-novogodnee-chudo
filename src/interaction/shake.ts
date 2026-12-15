@@ -106,8 +106,9 @@ export function shakeDelta(
   return Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y) + Math.abs(cur.z - prev.z);
 }
 
-/** Walking gives ~5-10; a real shake easily gives 30+. */
-export const SHAKE_DELTA = 22;
+/** Device motion varies by browser and sensor rate; use a moderate threshold and
+ * smooth several samples so Android's noisier/less frequent events still count. */
+export const SHAKE_DELTA = 12;
 
 type MotionCtor = typeof DeviceMotionEvent & {
   requestPermission?: () => Promise<'granted' | 'denied'>;
@@ -134,13 +135,19 @@ export async function requestMotionAccess(): Promise<boolean> {
 export function watchDeviceShake(onShake: () => void): () => void {
   let prev: { x: number; y: number; z: number } | null = null;
   let lastShake = 0;
+  let strength = 0;
   const handler = (event: DeviceMotionEvent) => {
     const a = event.accelerationIncludingGravity;
     if (!a || a.x == null || a.y == null || a.z == null) return;
     const cur = { x: a.x, y: a.y, z: a.z };
     const now = performance.now();
-    if (prev && shakeDelta(prev, cur) > SHAKE_DELTA && now - lastShake > 90) {
+    const delta = prev ? shakeDelta(prev, cur) : 0;
+    // Integrate consecutive moderate jolts; a single threshold crossing is
+    // unreliable on devices that report motion at a low sampling rate.
+    strength = Math.max(0, strength - (now - lastShake) * 0.008) + delta;
+    if (strength > SHAKE_DELTA && now - lastShake > 140) {
       lastShake = now;
+      strength = 0;
       onShake();
     }
     prev = cur;
