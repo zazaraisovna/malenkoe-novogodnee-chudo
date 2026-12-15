@@ -12,90 +12,199 @@ export interface GlobeRenderOptions {
   thumb?: boolean;
 }
 
+function starPath(cx: number, cy: number, outer: number, inner: number): string {
+  const pts: string[] = [];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    pts.push(`${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`);
+  }
+  return `M${pts.join('L')}Z`;
+}
+
+/** Gradients shared by the scenes (same palette as before, just with depth). */
+function sceneDefs(uid: string): string {
+  const lin = (id: string, a: string, b: string, dir = 'x1="0" y1="0" x2="0" y2="1"') =>
+    `<linearGradient id="${id}-${uid}" ${dir}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const diag = 'x1="0" y1="0" x2="1" y2="1"';
+  return `
+    ${lin('snowTop', '#ffffff', '#e3eff5')}
+    ${lin('snowBack', '#dcebf2', '#c6dbe6')}
+    ${lin('wall', '#fcf5eb', '#e9d8c3', 'x1="0" y1="0" x2="1" y2="0"')}
+    ${lin('roofShade', '#f0b4bc', '#d68893', diag)}
+    ${lin('pineLight', '#72a686', '#477a5f', diag)}
+    ${lin('pineDark', '#5a8f72', '#3b6851', diag)}
+    ${lin('wood', '#9c7867', '#775746', 'x1="0" y1="0" x2="1" y2="0"')}
+    ${lin('giftPink', '#f2b6be', '#dc8c98', diag)}
+    ${lin('giftBlue', '#bcdeee', '#8fc1d8', diag)}
+    ${lin('giftGold', '#f3d88e', '#dbb766', diag)}
+    ${lin('collar', '#ecdbb0', '#a98957')}
+    <linearGradient id="glassBottom-${uid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".62" stop-color="#4c7488" stop-opacity="0"/>
+      <stop offset="1" stop-color="#4c7488" stop-opacity=".18"/>
+    </linearGradient>
+    <radialGradient id="shadowGrad-${uid}">
+      <stop offset="0" stop-color="#5f8497" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#5f8497" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="poolLight-${uid}">
+      <stop offset="0" stop-color="#ffe4a0" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#ffe4a0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="starGlow-${uid}">
+      <stop offset="0" stop-color="#fff1b8" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#fff1b8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="orbGlow-${uid}">
+      <stop offset="0" stop-color="#fff4c8" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#ffe9b0" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ffe9b0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rayGrad-${uid}" gradientUnits="userSpaceOnUse" x1="0" y1="118" x2="0" y2="68">
+      <stop offset="0" stop-color="#ffeebe" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffeebe" stop-opacity="0"/>
+    </linearGradient>`;
+}
+
+const mound = (uid: string, y = 142) =>
+  `<path d="M40 153C56 ${y} 80 ${y - 2} 100 ${y} C122 ${y - 2} 146 ${y} 160 153Z" fill="url(#snowTop-${uid})"/>
+   <path d="M40 153C56 ${y} 80 ${y - 2} 100 ${y} C122 ${y - 2} 146 ${y} 160 153" fill="none" stroke="#b9d1de" stroke-width=".9" opacity=".6"/>`;
+
 function worldSvg(world: WorldId, uid: string): string {
   switch (world) {
     case 'cozy-house':
       return `
         <g class="world world-house">
-          <ellipse cx="100" cy="150" rx="58" ry="11" fill="#d5e6ee" opacity=".85"/>
-          <ellipse cx="100" cy="148" rx="46" ry="7" fill="#eef6fa"/>
-          <path d="M56 148h88v5H56z" fill="#c4ad82"/>
-          <!-- bushes -->
-          <ellipse cx="64" cy="142" rx="9" ry="7" fill="#6f9a7d"/>
-          <ellipse cx="136" cy="143" rx="8" ry="6" fill="#7aa788"/>
-          <circle cx="60" cy="138" r="3" fill="#f2c9d4"/>
-          <circle cx="140" cy="139" r="2.5" fill="#e8c97a"/>
-          <!-- house -->
-          <path d="M72 120h56v30H72z" fill="#f6eee4"/>
-          <path d="M72 120h56v8H72z" fill="#efe2d2"/>
-          <path d="M68 120h64l-32-30-32 30z" fill="#e8a0a8"/>
-          <path d="M68 120h64l-32-30-32 30z" fill="url(#roofPink-${uid})" opacity=".9"/>
-          <path d="M92 96h16v10H92z" fill="#d48993"/>
-          <rect class="globe-window" x="80" y="128" width="14" height="12" rx="2" fill="#b7d0db"/>
-          <path d="M87 128v12M80 134h14" stroke="#f7f0c8" stroke-opacity=".55" stroke-width="1"/>
-          <rect class="globe-window" x="106" y="128" width="14" height="12" rx="2" fill="#b7d0db"/>
-          <path d="M113 128v12M106 134h14" stroke="#f7f0c8" stroke-opacity=".55" stroke-width="1"/>
-          <rect x="94" y="134" width="12" height="16" rx="1.5" fill="#8b6b5a"/>
-          <circle cx="103" cy="142" r="1.1" fill="#e8c97a"/>
-          <!-- tiny tree -->
-          <path d="M54 126l8 16H46z" fill="#5c8a6e"/>
-          <path d="M54 118l7 12H47z" fill="#4f7d62"/>
-          <rect x="52" y="140" width="4" height="6" rx="1" fill="#8b6b5a"/>
+          ${mound(uid)}
+          <ellipse cx="108" cy="151" rx="34" ry="4.5" fill="url(#shadowGrad-${uid})"/>
+          <ellipse class="globe-lightpool" cx="100" cy="152" rx="40" ry="6.5" fill="url(#poolLight-${uid})"/>
+          <!-- bushes with snow -->
+          <ellipse cx="64" cy="144" rx="9" ry="7" fill="#6f9a7d"/>
+          <ellipse cx="63" cy="139.5" rx="6.2" ry="2.5" fill="#fff"/>
+          <circle cx="59" cy="143" r="2.2" fill="#f2c9d4"/>
+          <ellipse cx="136" cy="145" rx="8" ry="6" fill="#7aa788"/>
+          <ellipse cx="137" cy="141" rx="5.5" ry="2.2" fill="#fff"/>
+          <circle cx="140" cy="145" r="2" fill="#e8c97a"/>
+          <!-- little tree -->
+          <rect x="48" y="142" width="4" height="5" rx="1" fill="#8b6b5a"/>
+          <path d="M50 128l8.5 15h-17z" fill="url(#pineLight-${uid})"/>
+          <path d="M50 118.5l6.8 13h-13.6z" fill="url(#pineDark-${uid})"/>
+          <path d="M50 118.5l-2.6 5h5.2zM50 128l-3.4 6h6.8z" fill="#fff" opacity=".9"/>
+          <!-- house walls -->
+          <path d="M72 120h56v30H72z" fill="url(#wall-${uid})"/>
+          <path d="M72 120h56v5H72z" fill="#b99f86" opacity=".3"/>
+          <path d="M119 125h9v25h-9z" fill="#d9c4a8" opacity=".3"/>
+          <path d="M70 152c4-5 9-3 14-3.5s10 .5 16-.2 10-.8 16 .2 9 0 14 3.5z" fill="#f8fbfd"/>
+          <!-- roof -->
+          <path d="M65 122L100 88l35 34z" fill="url(#roofShade-${uid})"/>
+          <path d="M100 88l35 34h-9z" fill="#b8707c" opacity=".22"/>
+          <path d="M79 113h42M72 118h56" stroke="#c07a86" stroke-opacity=".3" stroke-width=".9" stroke-linecap="round"/>
+          <rect x="111" y="93" width="9" height="17" fill="#d48993"/>
+          <rect x="109.5" y="90.5" width="12" height="4" rx="2" fill="#fff"/>
+          <path d="M66.5 121L100 89l33.5 32" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="15 2.4"/>
+          <circle cx="100" cy="89.6" r="2.6" fill="#fff"/>
+          <!-- windows -->
+          <rect x="76.6" y="125.6" width="14.8" height="14.8" rx="2.4" fill="#f3e6d3"/>
+          <rect class="globe-window" x="78" y="127" width="12" height="12" rx="1.6" fill="#b7d0db"/>
+          <path d="M84 127v12M78 133h12" stroke="#f3e6d3" stroke-width="1.1"/>
+          <path d="M79 128h5l-5 5z" fill="#fff" opacity=".4"/>
+          <rect x="75.6" y="140" width="16.8" height="2.2" rx="1.1" fill="#fff"/>
+          <rect x="108.6" y="125.6" width="14.8" height="14.8" rx="2.4" fill="#f3e6d3"/>
+          <rect class="globe-window" x="110" y="127" width="12" height="12" rx="1.6" fill="#b7d0db"/>
+          <path d="M116 127v12M110 133h12" stroke="#f3e6d3" stroke-width="1.1"/>
+          <path d="M111 128h5l-5 5z" fill="#fff" opacity=".4"/>
+          <rect x="107.6" y="140" width="16.8" height="2.2" rx="1.1" fill="#fff"/>
+          <!-- door -->
+          <path d="M94 150v-11a6 6 0 0 1 12 0v11z" fill="url(#wood-${uid})"/>
+          <circle cx="100" cy="139.5" r="2.8" fill="none" stroke="#5c8a6e" stroke-width="1.5"/>
+          <circle cx="100" cy="136.8" r="1" fill="#e8a0a8"/>
+          <circle cx="103.3" cy="145" r=".9" fill="#e8c97a"/>
+          <rect x="92" y="149.2" width="16" height="2.4" rx="1.2" fill="#f1f7fa"/>
           <!-- smoke -->
           <g class="house-smoke">
-            <circle cx="100" cy="84" r="3.2" fill="#fff"/>
-            <circle cx="104" cy="78" r="2.4" fill="#fff"/>
-            <circle cx="98" cy="74" r="2" fill="#fff"/>
+            <circle cx="116" cy="84" r="3" fill="#fff"/>
+            <circle cx="120" cy="78" r="2.4" fill="#fff"/>
+            <circle cx="115" cy="73" r="2" fill="#fff"/>
           </g>
         </g>`;
-    case 'tree-gifts':
+    case 'tree-gifts': {
+      const bauble = (x: number, y: number, r: number, c: string) =>
+        `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x - r * 0.3}" cy="${y - r * 0.3}" r="${(r * 0.28).toFixed(2)}" fill="#fff" opacity=".85"/>`;
       return `
         <g class="world world-tree">
-          <ellipse cx="100" cy="150" rx="56" ry="10" fill="#d5e6ee" opacity=".85"/>
-          <ellipse cx="100" cy="148" rx="44" ry="6" fill="#eef6fa"/>
-          <rect x="96" y="130" width="8" height="18" rx="2" fill="#8b6b5a"/>
-          <path d="M100 72l30 30H70z" fill="#5c8a6e"/>
-          <path d="M100 86l34 32H66z" fill="#4f7d62"/>
-          <path d="M100 104l38 30H62z" fill="#5c8a6e"/>
-          <path d="M100 72l30 30H70z" fill="#fff" opacity=".08"/>
-          <circle cx="100" cy="70" r="5" fill="#e8c97a" class="globe-star"/>
-          <circle cx="100" cy="70" r="2.2" fill="#fff8e0"/>
-          <!-- ornaments -->
-          <circle cx="88" cy="100" r="2.4" fill="#f2c9d4"/>
-          <circle cx="112" cy="108" r="2.2" fill="#a8d4e6"/>
-          <circle cx="96" cy="118" r="2" fill="#e8c97a"/>
-          <circle cx="118" cy="96" r="1.8" fill="#d4c8e8"/>
+          ${mound(uid)}
+          <ellipse cx="106" cy="150" rx="34" ry="4.5" fill="url(#shadowGrad-${uid})"/>
+          <ellipse class="globe-lightpool" cx="100" cy="151" rx="42" ry="6.5" fill="url(#poolLight-${uid})"/>
+          <rect x="96" y="130" width="8" height="18" rx="2" fill="url(#wood-${uid})"/>
+          <!-- tiers -->
+          <path d="M100 104L138 134H62z" fill="url(#pineDark-${uid})"/>
+          <path d="M62 134h76l-2-3H64z" fill="#2f5646" opacity=".35"/>
+          <path d="M100 86L134 118H66z" fill="url(#pineLight-${uid})"/>
+          <path d="M66 118h68l-2-3H68z" fill="#2f5646" opacity=".3"/>
+          <path d="M100 72L130 102H70z" fill="url(#pineDark-${uid})"/>
+          <path d="M70 102h60l-2-3H72z" fill="#2f5646" opacity=".3"/>
+          <g stroke="#fff" stroke-linecap="round" fill="none" opacity=".8">
+            <path d="M100 74.5L74 100" stroke-width="1.2" stroke-dasharray="4 6"/>
+            <path d="M100 88.5L70 116" stroke-width="1.2" stroke-dasharray="4 6"/>
+            <path d="M100 106.5L66 132" stroke-width="1.2" stroke-dasharray="4 6"/>
+          </g>
+          <g fill="#fff" opacity=".9">
+            <path d="M100 72l-3 3h6z"/><ellipse cx="73" cy="100.6" rx="3" ry="1.1"/><ellipse cx="127" cy="100.6" rx="3" ry="1.1"/>
+            <ellipse cx="68.5" cy="116.6" rx="3.2" ry="1.1"/><ellipse cx="131.5" cy="116.6" rx="3.2" ry="1.1"/>
+            <ellipse cx="64.5" cy="132.6" rx="3.4" ry="1.1"/><ellipse cx="135.5" cy="132.6" rx="3.4" ry="1.1"/>
+          </g>
+          <path d="M78 106c10 7 24 8 40 0M70 128c14 9 38 9 60 0" fill="none" stroke="#d4c8e8" stroke-width="1.3" opacity=".8"/>
+          ${bauble(88, 98, 2.4, '#f2c9d4')}${bauble(113, 108, 2.2, '#a8d4e6')}${bauble(95, 119, 2, '#e8c97a')}
+          ${bauble(119, 95, 1.8, '#d4c8e8')}${bauble(82, 126, 2.2, '#d4c8e8')}${bauble(119, 126, 2.2, '#f2c9d4')}
+          <circle class="globe-starglow" cx="100" cy="69" r="11" fill="url(#starGlow-${uid})"/>
+          <path class="globe-star" d="${starPath(100, 69, 6.6, 2.9)}" fill="#e8c97a" stroke="#f6e3a6" stroke-width=".6" stroke-linejoin="round"/>
           <!-- gifts -->
-          <rect x="70" y="138" width="16" height="11" rx="2" fill="#e8a0a8"/>
-          <path d="M70 143h16M78 138v11" stroke="#fff8" stroke-width="1.3"/>
-          <rect x="114" y="136" width="14" height="13" rx="2" fill="#a8d4e6"/>
-          <path d="M114 142h14M121 136v13" stroke="#fff8" stroke-width="1.2"/>
-          <rect x="90" y="141" width="12" height="8" rx="1.5" fill="#e8c97a"/>
-          <path d="M90 145h12M96 141v8" stroke="#fff8" stroke-width="1"/>
-          <path d="M84 126c8 6 16 4 24-2" fill="none" stroke="#d4c8e8" stroke-width="1.4" opacity=".7"/>
+          <ellipse cx="78" cy="149.6" rx="11" ry="2.2" fill="url(#shadowGrad-${uid})"/>
+          <ellipse cx="123" cy="149.6" rx="10" ry="2.2" fill="url(#shadowGrad-${uid})"/>
+          <rect x="70" y="138" width="16" height="11" rx="2" fill="url(#giftPink-${uid})"/>
+          <path d="M70 143h16M78 138v11" stroke="#fff" stroke-opacity=".8" stroke-width="1.4"/>
+          <path d="M78 138c-3-3-5-1-3.5 0.2M78 138c3-3 5-1 3.5 0.2" fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"/>
+          <rect x="116" y="136" width="14" height="13" rx="2" fill="url(#giftBlue-${uid})"/>
+          <path d="M116 142h14M123 136v13" stroke="#fff" stroke-opacity=".8" stroke-width="1.3"/>
+          <path d="M123 136c-2.6-3-4.4-1-3 .2M123 136c2.6-3 4.4-1 3 .2" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round"/>
+          <rect x="90" y="141" width="12" height="8" rx="1.6" fill="url(#giftGold-${uid})"/>
+          <path d="M90 145h12M96 141v8" stroke="#fff" stroke-opacity=".8" stroke-width="1.1"/>
         </g>`;
+    }
     case 'fairy-clearing':
-    default:
+    default: {
+      const tree = (x: number, base: number, w: number, h: number) => {
+        const half = w / 2;
+        return `
+          <ellipse cx="${x + 4}" cy="${base + 0.5}" rx="${half * 0.9}" ry="2.6" fill="url(#shadowGrad-${uid})"/>
+          <path d="M${x} ${base - h}l${half} ${h}h${-w}z" fill="url(#pineLight-${uid})"/>
+          <path d="M${x} ${base - h * 1.45}l${half * 0.8} ${h * 0.75}h${-w * 0.8}z" fill="url(#pineDark-${uid})"/>
+          <path d="M${x} ${base - h * 1.45}l${-half * 0.3} ${h * 0.28}h${half * 0.6}z" fill="#fff" opacity=".92"/>
+          <path d="M${x} ${base - h}l${-half * 0.45} ${h * 0.4}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="5 4" opacity=".9"/>`;
+      };
       return `
         <g class="world world-clearing">
-          <ellipse cx="100" cy="150" rx="58" ry="11" fill="#d5e6ee" opacity=".85"/>
-          <path d="M46 150c20-20 40-24 54-10 16-18 38-22 56 8" fill="#eef6f4"/>
-          <path d="M46 150c20-20 40-24 54-10 16-18 38-22 56 8" fill="#fff" opacity=".25"/>
-          <path d="M58 128l12 22H46z" fill="#5c8a6e"/>
-          <path d="M58 118l10 16H48z" fill="#4f7d62"/>
-          <path d="M78 120l16 30H62z" fill="#5c8a6e"/>
-          <path d="M78 108l14 22H64z" fill="#4f7d62"/>
-          <path d="M134 126l14 24h-28z" fill="#5c8a6e"/>
-          <path d="M134 116l11 18h-22z" fill="#4f7d62"/>
-          <circle cx="100" cy="116" r="14" fill="#f7f0d8" class="globe-clearing-halo" opacity=".55"/>
-          <circle cx="100" cy="116" r="8" fill="#f7f0d8" class="globe-clearing-core" opacity=".95"/>
-          <circle cx="100" cy="116" r="3.2" fill="#fff8e8"/>
+          <path d="M40 153C54 130 78 124 100 134C122 124 148 130 162 153Z" fill="url(#snowBack-${uid})"/>
+          ${mound(uid, 140)}
+          <path class="globe-rays" d="M100 116L90 68h20zM100 116L66 80l9-8zM100 116L134 80l-9-8z" fill="url(#rayGrad-${uid})"/>
+          ${tree(56, 150, 28, 30)}
+          ${tree(80, 151, 22, 26)}
+          ${tree(138, 150, 32, 34)}
+          <circle class="globe-clearing-halo" cx="100" cy="116" r="24" fill="url(#orbGlow-${uid})"/>
+          <circle cx="100" cy="116" r="8" fill="#f7f0d8" class="globe-clearing-core"/>
+          <circle cx="100" cy="116" r="3.4" fill="#fff8e8"/>
           <path d="M90 150c8-12 14-16 20-8 5-10 12-12 20 4" fill="none" stroke="#c9b28a" stroke-width="2.2" stroke-linecap="round"/>
-          <circle cx="68" cy="142" r="3.2" fill="#f2c9d4"/>
-          <circle cx="132" cy="144" r="2.8" fill="#b8e0d2"/>
-          <circle cx="88" cy="138" r="2" fill="#d4c8e8"/>
-          <circle cx="118" cy="140" r="1.8" fill="#e8c97a"/>
+          <path d="M90 149c8-12 14-16 20-8" fill="none" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".6"/>
+          <circle cx="68" cy="143" r="3" fill="#f2c9d4"/><circle cx="67" cy="142" r=".8" fill="#fff" opacity=".8"/>
+          <circle cx="127" cy="146" r="2.7" fill="#b8e0d2"/><circle cx="126.2" cy="145.2" r=".7" fill="#fff" opacity=".8"/>
+          <circle cx="88" cy="139" r="2" fill="#d4c8e8"/>
+          <circle cx="118" cy="141" r="1.8" fill="#e8c97a"/>
+          <g class="globe-firefly" fill="#fff4c8">
+            <circle cx="84" cy="104" r="1.4"/><circle cx="116" cy="98" r="1.2"/><circle cx="106" cy="86" r="1"/>
+            <circle cx="92" cy="92" r="1"/><circle cx="122" cy="116" r="1.3"/>
+          </g>
         </g>`;
+    }
   }
 }
 
@@ -279,10 +388,11 @@ export function patchGlobe(
  */
 export const LIT_SVG_STYLE = `<style>
   .globe-window{fill:#ffe7a0;filter:drop-shadow(0 0 6px rgba(255,231,160,.95))}
-  .globe-warmlite{opacity:1}
+  .globe-warmlite,.globe-lightpool,.globe-starglow{opacity:1}
+  .globe-rays{opacity:.9}
   .house-smoke{opacity:.7}
-  .globe-clearing-halo,.globe-clearing-core{fill:#ffe9b0}
-  .globe-clearing-halo{filter:drop-shadow(0 0 12px rgba(255,233,176,.9))}
+  .globe-clearing-core{fill:#ffe9b0}
+  .globe-clearing-halo{opacity:1}
 </style>`;
 
 export function renderGlobe(options: GlobeRenderOptions): string {
@@ -344,7 +454,7 @@ export function renderGlobe(options: GlobeRenderOptions): string {
           <clipPath id="globeClip-${uid}">
             <circle cx="100" cy="94" r="78"/>
           </clipPath>
-          ${warmLiteDef(uid)}
+          ${warmLiteDef(uid)}${sceneDefs(uid)}
         </defs>
 
         <ellipse class="snow-globe__base-shadow" cx="100" cy="202" rx="52" ry="9" fill="#1f2a3333"/>
@@ -367,15 +477,23 @@ export function renderGlobe(options: GlobeRenderOptions): string {
             ${snowLayerMarkup()}
           </g>
           <circle data-slot="tint" cx="100" cy="94" r="78" fill="${glass.tint}"/>
+          <circle cx="100" cy="94" r="78" fill="url(#glassBottom-${uid})"/>
           <!-- glass reflections -->
           <path d="M48 56c20-30 58-40 88-24" fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="5" stroke-linecap="round"/>
           <path d="M44 88c8-18 18-28 28-34" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/>
           <ellipse cx="64" cy="70" rx="10" ry="14" fill="#fff" fill-opacity=".22"/>
           <ellipse cx="148" cy="118" rx="8" ry="18" fill="#fff" fill-opacity=".08"/>
+          <path d="M150 70c6 14 8 30 4 46" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/>
+          <path d="M146 146c-10 14-26 22-44 24" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="2.4" stroke-linecap="round"/>
         </g>
 
         <circle data-slot="stroke" cx="100" cy="94" r="78" fill="none" stroke="${glass.stroke}" stroke-width="3.2"/>
         <circle data-slot="rim" cx="100" cy="94" r="81" fill="none" stroke="${glass.rim}" stroke-opacity=".28" stroke-width="1.2"/>
+
+        <!-- collar between glass and base -->
+        <path d="M57 160Q100 173 143 160L147 171Q100 186 53 171Z" fill="url(#collar-${uid})"/>
+        <path d="M57 160Q100 173 143 160" fill="none" stroke="#f6ecc9" stroke-width="1.2" stroke-linecap="round" opacity=".9"/>
+        <path d="M53 171Q100 186 147 171" fill="none" stroke="#8d7048" stroke-width="1" opacity=".45"/>
       </svg>
       <div class="snow-globe__glow" aria-hidden="true"></div>
     </div>

@@ -20,9 +20,9 @@ function prefersReducedMotion(): boolean {
 
 /**
  * Recipient flow:
- * A — gentle snow + idle sway; splash + Open (name/message hidden)
+ * A — gentle snow + idle sway; splash + Open (greeting/message hidden)
  * B — expressive open: sway → glow → snow swell → sparks → light-up (~2.4s)
- * C — fade-in name / greeting / message / signature; open button gone
+ * C — fade-in greeting / message / signature; open button gone
  */
 export function mountReveal(
   root: HTMLElement,
@@ -62,7 +62,6 @@ export function mountReveal(
         <button type="button" class="btn btn--primary" data-open>Открыть подарок</button>
       </div>
       <div class="reveal-copy" data-copy hidden aria-live="polite">
-        <p class="reveal-line reveal-name" data-line="name"></p>
         <p class="reveal-line reveal-greeting" data-line="greeting"></p>
         <p class="reveal-line reveal-message" data-line="message"></p>
         <p class="reveal-line reveal-from" data-line="from"></p>
@@ -149,21 +148,16 @@ export function mountReveal(
     splash?.setAttribute('hidden', '');
     copy?.removeAttribute('hidden');
 
-    showLine('name', escapeHtml(gift.recipientName));
-    audio.line(0);
-    await wait(420);
-    if (cancelled) return;
-
     showLine(
       'greeting',
       `С Новым годом, ${escapeHtml(gift.recipientName)}!`,
     );
-    audio.line(1);
+    audio.line(0);
     await wait(480);
     if (cancelled) return;
 
     showLine('message', escapeHtml(gift.message));
-    audio.line(2);
+    audio.line(1);
     await wait(520);
     if (cancelled) return;
 
@@ -171,7 +165,7 @@ export function mountReveal(
       'from',
       `${signoffHtml(gift)}<strong>${escapeHtml(gift.senderName)}</strong>`,
     );
-    audio.line(3);
+    audio.line(2);
     await wait(320);
     if (cancelled) return;
 

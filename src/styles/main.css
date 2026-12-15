@@ -735,11 +735,6 @@ a {
   }
 }
 
-.reveal-name {
-  font-size: clamp(1.6rem, 7vw, 2.3rem);
-  font-weight: 800;
-}
-
 .reveal-greeting {
   font-family: var(--hand);
   font-size: clamp(1.8rem, 8vw, 2.6rem);

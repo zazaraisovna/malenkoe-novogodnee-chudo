@@ -140,18 +140,46 @@
   opacity: 0.7;
 }
 
-.globe-clearing-halo,
+.globe-lightpool,
+.globe-rays {
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+
+.globe-starglow {
+  opacity: 0.3;
+  transition: opacity 900ms ease;
+}
+
+.globe-clearing-halo {
+  opacity: 0.45;
+  transition: opacity 900ms ease;
+}
+
 .globe-clearing-core {
   transition: fill 800ms ease;
 }
 
-.snow-globe.is-lit .globe-clearing-halo,
+.snow-globe.is-lit .globe-lightpool,
+.snow-globe.is-lit .globe-starglow,
+.snow-globe.is-lit .globe-clearing-halo {
+  opacity: 1;
+}
+
+.snow-globe.is-lit .globe-rays {
+  opacity: 0.9;
+}
+
 .snow-globe.is-lit .globe-clearing-core {
   fill: #ffe9b0;
 }
 
-.snow-globe.is-lit .globe-clearing-halo {
-  filter: drop-shadow(0 0 12px rgba(255, 233, 176, 0.9));
+.snow-globe.is-lit .globe-firefly circle {
+  animation: twinkle 2.2s ease-in-out infinite;
+}
+
+.snow-globe.is-lit .globe-firefly circle:nth-child(2n) {
+  animation-delay: 0.7s;
 }
 
 .snow-globe.is-lit .globe-star,

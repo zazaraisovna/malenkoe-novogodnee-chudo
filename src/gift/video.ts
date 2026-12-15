@@ -258,19 +258,15 @@ export async function recordGiftVideo(
       Math.max(0, Math.min(1, (t - from) / (to - from)));
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = `rgba(44,58,71,${0.95 * fadeIn(0.35, 0.48)})`;
-    ctx.font = '800 54px Nunito, system-ui, sans-serif';
-    ctx.fillText(gift.recipientName, width / 2, 780);
-
-    ctx.fillStyle = `rgba(90,151,173,${0.98 * fadeIn(0.48, 0.6)})`;
+    ctx.fillStyle = `rgba(90,151,173,${0.98 * fadeIn(0.38, 0.5)})`;
     ctx.font = '600 58px Caveat, cursive';
-    wrapText(ctx, `С Новым годом, ${gift.recipientName}!`, width / 2, 860, width - 96, 62);
+    wrapText(ctx, `С Новым годом, ${gift.recipientName}!`, width / 2, 830, width - 96, 62);
 
-    ctx.fillStyle = `rgba(44,58,71,${0.92 * fadeIn(0.62, 0.74)})`;
+    ctx.fillStyle = `rgba(44,58,71,${0.92 * fadeIn(0.52, 0.64)})`;
     ctx.font = '600 28px Nunito, system-ui, sans-serif';
-    wrapParagraphs(ctx, gift.message, width / 2, 980, width - 120, 36);
+    wrapParagraphs(ctx, gift.message, width / 2, 950, width - 120, 36);
 
-    ctx.fillStyle = `rgba(90,107,120,${0.95 * fadeIn(0.76, 0.88)})`;
+    ctx.fillStyle = `rgba(90,107,120,${0.95 * fadeIn(0.68, 0.8)})`;
     ctx.font = '700 26px Nunito, system-ui, sans-serif';
     const prefix = signoffPrefix(gift.signoff);
     ctx.fillText(
@@ -308,8 +304,8 @@ export async function recordGiftVideo(
     engine.startMusic(0.6);
     engine.sfx.open(0);
     engine.sfx.light(1.1);
-    [0.35, 0.48, 0.62, 0.76].forEach((p, i) => engine.sfx.line(i, p * (durationMs / 1000)));
-    engine.sfx.done(0.88 * (durationMs / 1000));
+    [0.38, 0.52, 0.68].forEach((p, i) => engine.sfx.line(i, p * (durationMs / 1000)));
+    engine.sfx.done(0.82 * (durationMs / 1000));
     window.setTimeout(() => engine.stopMusic(1), durationMs - 1100);
   }
   raf = requestAnimationFrame(draw);
