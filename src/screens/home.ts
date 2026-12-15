@@ -2,6 +2,7 @@ import { ambientSnowHtml } from '../ui/ambient';
 import { renderGlobe } from '../globe/render';
 import { DEFAULT_DECORATIONS } from '../data/types';
 import { navigate } from '../router';
+import { trackFunnel } from '../gift/analytics';
 
 export function renderHome(root: HTMLElement): void {
   root.innerHTML = `
@@ -29,8 +30,10 @@ export function renderHome(root: HTMLElement): void {
       </div>
     </section>
   `;
+  trackFunnel('Pageview');
 
   root.querySelector('[data-create]')?.addEventListener('click', () => {
+    trackFunnel('Gift Started');
     navigate({ name: 'create', step: 1 });
   });
 }

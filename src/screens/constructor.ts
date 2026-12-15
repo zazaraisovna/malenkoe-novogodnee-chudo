@@ -22,6 +22,7 @@ import {
 } from '../gift/encode';
 import { LIMITS, sanitizeText } from '../gift/sanitize';
 import { saveGiftLocally } from '../gift/storage';
+import { trackFunnel } from '../gift/analytics';
 import {
   patchGlobe,
   renderGlobe,
@@ -328,6 +329,7 @@ export function renderConstructor(root: HTMLElement, step: number): void {
     gift.createdAt = new Date().toISOString();
     gift.v = 1;
     saveGiftLocally(gift);
+    trackFunnel('Gift Completed');
     sessionStorage.setItem(`mnch:payload:${gift.id}`, encodeGiftPayload(gift));
     sessionStorage.removeItem(DRAFT_KEY);
     navigate({ name: 'result', id: gift.id });
