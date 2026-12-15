@@ -267,29 +267,39 @@ export function mountReveal(
     };
     stage.addEventListener('pointerup', () => {
       release();
-      // iOS only allows motion access from a gesture, so ask on the first touch.
-      void enableMotion();
+      // iOS permission, when required, can only be requested from a gesture.
+      // Android starts listening on page load below.
+      if (motionNeedsPermission()) void enableMotion();
     });
     stage.addEventListener('pointercancel', release);
   }
 
   let motionOn = false;
+  let deviceShakeCount = 0;
+  let lastDeviceShake = 0;
   const enableMotion = async () => {
     if (motionOn || started || cancelled) return;
     if (!(await requestMotionAccess()) || started || cancelled) return;
     motionOn = true;
     cleanups.push(
       watchDeviceShake(() => {
+        const now = performance.now();
+        deviceShakeCount = now - lastDeviceShake > 1800 ? 1 : deviceShakeCount + 1;
+        lastDeviceShake = now;
         // Motion events arrive at different rates across Android browsers.
         // A stronger impulse with gentler decay makes a real shake accumulate
         // reliably while the detector still filters ordinary movement.
         meter.addImpulse(0.38, performance.now());
         feedback();
         check();
+        // The detector has already filtered sensor noise. Requiring a short
+        // sequence avoids relying on energy surviving between sparse events.
+        if (deviceShakeCount >= 3) begin();
       }),
     );
   };
-  // Android / desktop need no permission, so shaking works right away.
+  // Start as soon as the recipient screen appears where permission is not
+  // gated by the browser (including Android). iOS prompts on first gesture.
   if (!motionNeedsPermission()) void enableMotion();
 
   // Energy drains and the visuals follow even when the pointer is still.
