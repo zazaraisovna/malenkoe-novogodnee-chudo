@@ -280,7 +280,10 @@ export function mountReveal(
     motionOn = true;
     cleanups.push(
       watchDeviceShake(() => {
-        meter.addImpulse(0.24, performance.now());
+        // Motion events arrive at different rates across Android browsers.
+        // A stronger impulse with gentler decay makes a real shake accumulate
+        // reliably while the detector still filters ordinary movement.
+        meter.addImpulse(0.38, performance.now());
         feedback();
         check();
       }),
