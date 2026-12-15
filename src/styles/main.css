@@ -852,3 +852,50 @@ a {
 .sound-toggle[aria-pressed='true'] {
   color: var(--pine-deep);
 }
+
+.preview-stage--shake {
+  touch-action: none; /* a wiggle must not scroll the page */
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  transform-origin: 50% 90%;
+}
+
+.preview-stage--shake.is-grabbed {
+  cursor: grabbing;
+}
+
+.cta-row--open {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.shake-hint {
+  margin: 0;
+  font-family: var(--hand);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  color: var(--sky-deep);
+  text-align: center;
+  animation: hint-nudge 2.6s ease-in-out infinite;
+}
+
+@keyframes hint-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shake-hint {
+    animation: none;
+  }
+}

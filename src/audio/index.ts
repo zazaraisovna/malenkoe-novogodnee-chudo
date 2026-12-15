@@ -67,6 +67,7 @@ export const audio = {
   },
   tap: () => engine?.sfx.tap(),
   select: () => engine?.sfx.select(),
+  tinkle: () => engine?.sfx.tinkle(),
   open: () => engine?.sfx.open(),
   light: () => engine?.sfx.light(),
   line: (index: number) => engine?.sfx.line(index),

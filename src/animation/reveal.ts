@@ -3,6 +3,12 @@ import { escapeHtml } from '../gift/sanitize';
 import { renderGlobe, setGlobeState, type GlobeState } from '../globe/render';
 import { signoffPrefix } from '../data/catalog';
 import { audio } from '../audio';
+import {
+  ShakeMeter,
+  motionNeedsPermission,
+  requestMotionAccess,
+  watchDeviceShake,
+} from '../interaction/shake';
 
 export interface RevealHandlers {
   onDone?: () => void;
@@ -47,7 +53,7 @@ export function mountReveal(
       <div class="ambient-snow" aria-hidden="true"></div>
       <div class="sparks" data-sparks hidden aria-hidden="true"></div>
       <h1 class="splash-title" data-splash>Для тебя приготовили маленькое чудо</h1>
-      <div class="preview-stage" data-globe-host>
+      <div class="preview-stage preview-stage--shake" data-globe-host aria-label="Потряси шар, чтобы открыть подарок">
         ${renderGlobe({
           gift,
           size: 'hero',
@@ -58,8 +64,9 @@ export function mountReveal(
           className: 'is-idle',
         })}
       </div>
-      <div class="cta-row" data-open-row>
-        <button type="button" class="btn btn--primary" data-open>Открыть подарок</button>
+      <div class="cta-row cta-row--open" data-open-row>
+        <p class="shake-hint" data-hint>Потряси шар, чтобы открыть подарок</p>
+        <button type="button" class="btn btn--soft" data-open>Открыть без тряски</button>
       </div>
       <div class="reveal-copy" data-copy hidden aria-live="polite">
         <p class="reveal-line reveal-greeting" data-line="greeting"></p>
@@ -175,10 +182,118 @@ export function mountReveal(
     handlers.onDone?.();
   };
 
-  openBtn?.addEventListener('click', () => {
-    openBtn.disabled = true;
+  // --- Shake to open: wiggle with a finger / mouse, or shake the phone ---
+  const stage = root.querySelector<HTMLElement>('[data-globe-host]');
+  const globeNode = globeEl as HTMLElement | null;
+  const meter = new ShakeMeter();
+  const cleanups: Array<() => void> = [];
+  let started = false;
+  let lastTinkle = 0;
+
+  const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+  const setStir = (energy: number) => {
+    globeNode?.classList.toggle('is-stirring', energy > 0.04);
+    globeNode?.style.setProperty('--stir', energy.toFixed(2));
+  };
+
+  const tilt = (dx: number, dy: number) => {
+    if (!stage) return;
+    stage.style.transition = 'none';
+    stage.style.transform = `translate(${clamp(dx * 0.3, -18, 18)}px, ${clamp(dy * 0.15, -8, 8)}px) rotate(${clamp(dx * 0.06, -9, 9)}deg)`;
+  };
+
+  const settle = () => {
+    if (!stage) return;
+    stage.style.transition = 'transform 600ms cubic-bezier(.2, 1.5, .4, 1)';
+    stage.style.transform = '';
+  };
+
+  const feedback = () => {
+    const now = performance.now();
+    if (now - lastTinkle < 110) return;
+    lastTinkle = now;
+    audio.tinkle();
+    navigator.vibrate?.(6);
+  };
+
+  const begin = () => {
+    if (started || cancelled) return;
+    started = true;
+    cleanups.splice(0).forEach((fn) => fn());
+    if (openBtn) openBtn.disabled = true;
+    setStir(0);
+    settle();
+    root.querySelector('[data-hint]')?.remove();
     void runSequence();
-  });
+  };
+
+  const check = () => {
+    const energy = meter.peek(performance.now());
+    setStir(energy);
+    if (energy >= 1) begin();
+  };
+
+  if (stage) {
+    let down = false;
+    let startX = 0;
+    let startY = 0;
+
+    stage.addEventListener('pointerdown', (event) => {
+      if (started) return;
+      down = true;
+      startX = event.clientX;
+      startY = event.clientY;
+      stage.setPointerCapture(event.pointerId);
+      stage.classList.add('is-grabbed');
+      audio.unlock();
+    });
+
+    stage.addEventListener('pointermove', (event) => {
+      if (!down || started) return;
+      const { energy, reversal } = meter.push(event.clientX, event.clientY, performance.now());
+      tilt(event.clientX - startX, event.clientY - startY);
+      if (reversal) feedback();
+      setStir(energy);
+      if (energy >= 1) begin();
+    });
+
+    const release = () => {
+      if (!down) return;
+      down = false;
+      meter.endStroke();
+      stage.classList.remove('is-grabbed');
+      if (!started) settle();
+    };
+    stage.addEventListener('pointerup', () => {
+      release();
+      // iOS only allows motion access from a gesture, so ask on the first touch.
+      void enableMotion();
+    });
+    stage.addEventListener('pointercancel', release);
+  }
+
+  let motionOn = false;
+  const enableMotion = async () => {
+    if (motionOn || started || cancelled) return;
+    if (!(await requestMotionAccess()) || started || cancelled) return;
+    motionOn = true;
+    cleanups.push(
+      watchDeviceShake(() => {
+        meter.addImpulse(0.24, performance.now());
+        feedback();
+        check();
+      }),
+    );
+  };
+  // Android / desktop need no permission, so shaking works right away.
+  if (!motionNeedsPermission()) void enableMotion();
+
+  // Energy drains and the visuals follow even when the pointer is still.
+  const ticker = window.setInterval(check, 90);
+  cleanups.push(() => window.clearInterval(ticker));
+
+  openBtn?.addEventListener('click', begin);
 
   root.querySelector('[data-create]')?.addEventListener('click', () => {
     handlers.onCreateOwn?.();
@@ -187,6 +302,7 @@ export function mountReveal(
   return () => {
     cancelled = true;
     timers.forEach((id) => window.clearTimeout(id));
+    cleanups.splice(0).forEach((fn) => fn());
     audio.stopMusic(0.8);
   };
 }

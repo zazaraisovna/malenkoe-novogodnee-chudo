@@ -40,10 +40,12 @@ const CHORDS: number[][] = [
   [48, 55, 64],
 ];
 
+const TINK = [2093, 2349, 2637, 3136]; // C7 D7 E7 G7
 const PENTA = [1046.5, 1174.7, 1318.5, 1568]; // C6 D6 E6 G6
 
 export interface Sfx {
   tap(when?: number): void;
+  tinkle(when?: number): void;
   select(when?: number): void;
   open(when?: number): void;
   light(when?: number): void;
@@ -197,6 +199,12 @@ export function createEngine(ctx: BaseAudioContext, out: AudioNode): SoundEngine
   const sfx: Sfx = {
     tap(when) {
       blip(640, 460, now(when), 0.07, 0.1);
+    },
+    tinkle(when) {
+      // Tiny glass chimes while the globe is being shaken.
+      const t = now(when);
+      const f = TINK[Math.floor(Math.random() * TINK.length)]!;
+      bell(f, t, 0.045 + Math.random() * 0.02, sfxBus, 0.9, 0.5);
     },
     select(when) {
       const t = now(when);
