@@ -22,7 +22,6 @@ import {
 } from '../gift/encode';
 import { LIMITS, sanitizeText } from '../gift/sanitize';
 import { saveGiftLocally } from '../gift/storage';
-import { trackFunnel } from '../gift/analytics';
 import {
   patchGlobe,
   renderGlobe,
@@ -329,7 +328,6 @@ export function renderConstructor(root: HTMLElement, step: number): void {
     gift.createdAt = new Date().toISOString();
     gift.v = 1;
     saveGiftLocally(gift);
-    trackFunnel('Gift Completed');
     sessionStorage.setItem(`mnch:payload:${gift.id}`, encodeGiftPayload(gift));
     sessionStorage.removeItem(DRAFT_KEY);
     navigate({ name: 'result', id: gift.id });
@@ -342,7 +340,7 @@ export function renderConstructor(root: HTMLElement, step: number): void {
 
 function renderStepPanel(step: number, gift: GiftConfig): string {
   if (step === 1) {
-    return `<div class="visual-grid visual-grid--3">${GLOBE_STYLES.map((item) => {
+    return `<div class="visual-grid visual-grid--2">${GLOBE_STYLES.map((item) => {
       const thumb = renderGlobeThumb(
         thumbGift(item.id, gift.world, {
           stars: false,

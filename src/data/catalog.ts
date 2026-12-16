@@ -22,6 +22,11 @@ export const GLOBE_STYLES: CatalogItem<GlobeStyleId>[] = [
     title: 'Голубой',
     hint: 'Зимний ледяной оттенок',
   },
+  {
+    id: 'night',
+    title: 'Ночной',
+    hint: 'Звёздное небо и луна',
+  },
 ];
 
 export const WORLDS: CatalogItem<WorldId>[] = [

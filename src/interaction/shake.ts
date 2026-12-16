@@ -4,32 +4,39 @@
  */
 
 export interface ShakeOptions {
-  /** Minimum distance (px) of one stroke to count as a shake. */
-  minRun: number;
-  /** Minimum stroke speed (px per ms). Slow dragging must not open the gift. */
+  /** Pointer speed (px per ms) below which movement is a drag, not a shake. */
   minSpeed: number;
-  /** Energy added per full stroke reversal. */
-  gain: number;
+  /** Fast pointer travel (px) that is worth 1.0 energy. */
+  pxPerEnergy: number;
+  /** Energy cap per second, so one big swipe cannot open the gift. */
+  maxRatePerSec: number;
   /** Energy lost per second. */
   decayPerSec: number;
+  /** Distance (px) between feedback ticks (sound / vibration). */
+  tickPx: number;
 }
 
 export const DEFAULT_SHAKE: ShakeOptions = {
-  minRun: 18,
-  minSpeed: 0.2,
-  gain: 0.2,
+  minSpeed: 0.22,
+  pxPerEnergy: 330,
+  maxRatePerSec: 1.25,
   decayPerSec: 0.35,
+  tickPx: 38,
 };
 
+/**
+ * Any fast movement counts: back-and-forth, up-and-down, circles.
+ * Slow dragging adds nothing, and the per-second cap means it always takes
+ * about a second of sustained shaking to open the gift.
+ */
 export class ShakeMeter {
   energy = 0;
   private opts: ShakeOptions;
   private lastX = 0;
   private lastY = 0;
+  private lastPointT = 0;
   private lastT = 0;
-  private dir = 0;
-  private run = 0;
-  private runStart = 0;
+  private tickDist = 0;
   private hasPoint = false;
 
   constructor(opts: Partial<ShakeOptions> = {}) {
@@ -49,38 +56,28 @@ export class ShakeMeter {
     return this.energy;
   }
 
-  /** Feed a pointer position; `reversal` is true when a real shake stroke was counted. */
-  push(x: number, y: number, t: number): { energy: number; reversal: boolean } {
+  /** Feed a pointer position; `tick` is true every few dozen px of real shaking. */
+  push(x: number, y: number, t: number): { energy: number; tick: boolean } {
     this.decay(t);
-    let reversal = false;
+    let tick = false;
     if (this.hasPoint) {
-      const dx = x - this.lastX;
-      const dy = y - this.lastY;
-      const axis = Math.abs(dx) >= Math.abs(dy) ? dx : dy;
-      if (Math.abs(axis) >= 1) {
-        const dir = axis > 0 ? 1 : -1;
-        if (this.dir === 0) {
-          this.dir = dir;
-          this.run = Math.abs(axis);
-          this.runStart = t;
-        } else if (dir === this.dir) {
-          this.run += Math.abs(axis);
-        } else {
-          const duration = Math.max(1, t - this.runStart);
-          if (this.run >= this.opts.minRun && this.run / duration >= this.opts.minSpeed) {
-            this.energy = Math.min(1, this.energy + this.opts.gain * Math.min(1.5, this.run / 50));
-            reversal = true;
-          }
-          this.dir = dir;
-          this.run = Math.abs(axis);
-          this.runStart = t;
+      const dist = Math.hypot(x - this.lastX, y - this.lastY);
+      const dt = Math.max(1, t - this.lastPointT);
+      if (dist >= 0.5 && dist / dt >= this.opts.minSpeed) {
+        const cap = (this.opts.maxRatePerSec * Math.min(dt, 100)) / 1000;
+        this.energy = Math.min(1, this.energy + Math.min(dist / this.opts.pxPerEnergy, cap));
+        this.tickDist += dist;
+        if (this.tickDist >= this.opts.tickPx) {
+          this.tickDist = 0;
+          tick = true;
         }
       }
     }
     this.lastX = x;
     this.lastY = y;
+    this.lastPointT = t;
     this.hasPoint = true;
-    return { energy: this.energy, reversal };
+    return { energy: this.energy, tick };
   }
 
   /** Adds energy directly (device shake). */
@@ -93,12 +90,11 @@ export class ShakeMeter {
   /** Call when the finger / mouse button is released. */
   endStroke(): void {
     this.hasPoint = false;
-    this.dir = 0;
-    this.run = 0;
+    this.tickDist = 0;
   }
 }
 
-/** Sum of per-axis acceleration change between two motion events (m/s²). */
+/** Sum of per-axis acceleration change between two samples (m/s²). */
 export function shakeDelta(
   prev: { x: number; y: number; z: number },
   cur: { x: number; y: number; z: number },
@@ -106,9 +102,32 @@ export function shakeDelta(
   return Math.abs(cur.x - prev.x) + Math.abs(cur.y - prev.y) + Math.abs(cur.z - prev.z);
 }
 
-/** Device motion varies by browser and sensor rate; use a moderate threshold and
- * smooth several samples so Android's noisier/less frequent events still count. */
-export const SHAKE_DELTA = 12;
+/**
+ * Walking and tilting stay under ~10 m/s² over 160 ms; a real shake swings 15-30.
+ * Sensors report every ~16 ms, so neighbouring samples differ too little: each new
+ * sample is compared with everything in the last 160 ms instead.
+ */
+export const SHAKE_DELTA = 14;
+const WINDOW_MS = 160;
+const MIN_GAP_MS = 90;
+
+export class MotionShakeDetector {
+  private history: { t: number; x: number; y: number; z: number }[] = [];
+  private lastShake = -Infinity;
+
+  /** Returns true when this sample completes a shake movement. */
+  push(sample: { x: number; y: number; z: number }, t: number): boolean {
+    this.history.push({ t, ...sample });
+    while (this.history.length > 0 && t - this.history[0]!.t > WINDOW_MS) this.history.shift();
+    let maxDelta = 0;
+    for (const h of this.history) maxDelta = Math.max(maxDelta, shakeDelta(h, sample));
+    if (maxDelta > SHAKE_DELTA && t - this.lastShake > MIN_GAP_MS) {
+      this.lastShake = t;
+      return true;
+    }
+    return false;
+  }
+}
 
 type MotionCtor = typeof DeviceMotionEvent & {
   requestPermission?: () => Promise<'granted' | 'denied'>;
@@ -133,24 +152,11 @@ export async function requestMotionAccess(): Promise<boolean> {
 
 /** Calls `onShake` for each strong device movement. Returns an unsubscribe function. */
 export function watchDeviceShake(onShake: () => void): () => void {
-  let prev: { x: number; y: number; z: number } | null = null;
-  let lastShake = 0;
-  let strength = 0;
+  const detector = new MotionShakeDetector();
   const handler = (event: DeviceMotionEvent) => {
     const a = event.accelerationIncludingGravity;
     if (!a || a.x == null || a.y == null || a.z == null) return;
-    const cur = { x: a.x, y: a.y, z: a.z };
-    const now = performance.now();
-    const delta = prev ? shakeDelta(prev, cur) : 0;
-    // Integrate consecutive moderate jolts; a single threshold crossing is
-    // unreliable on devices that report motion at a low sampling rate.
-    strength = Math.max(0, strength - (now - lastShake) * 0.008) + delta;
-    if (strength > SHAKE_DELTA && now - lastShake > 140) {
-      lastShake = now;
-      strength = 0;
-      onShake();
-    }
-    prev = cur;
+    if (detector.push({ x: a.x, y: a.y, z: a.z }, performance.now())) onShake();
   };
   window.addEventListener('devicemotion', handler);
   return () => window.removeEventListener('devicemotion', handler);

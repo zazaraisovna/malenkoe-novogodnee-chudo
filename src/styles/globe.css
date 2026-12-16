@@ -362,3 +362,14 @@
     animation: none !important;
   }
 }
+
+/* Night style: twinkling stars inside the glass (not in tiny option previews). */
+.snow-globe:not(.snow-globe--thumb) .night-star {
+  animation: twinkle 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snow-globe .night-star {
+    animation: none !important;
+  }
+}

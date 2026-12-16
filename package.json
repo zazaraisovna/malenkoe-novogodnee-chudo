@@ -10,8 +10,11 @@
     "test": "tsx --test tests/*.test.ts"
   },
   "devDependencies": {
+    "tsx": "^4.19.0",
     "typescript": "~7.0.2",
-    "vite": "^8.4.0",
-    "tsx": "^4.19.0"
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4"
   }
 }

@@ -2,7 +2,7 @@
 
 export const GIFT_SCHEMA_VERSION = 1 as const;
 
-export type GlobeStyleId = 'classic' | 'pink' | 'blue';
+export type GlobeStyleId = 'classic' | 'pink' | 'blue' | 'night';
 export type WorldId = 'cozy-house' | 'tree-gifts' | 'fairy-clearing';
 export type SignoffId = 'love' | 'warm' | 'respect' | 'plain';
 export type DecorationId = 'stars' | 'snowflakes' | 'garland' | 'small-gifts';

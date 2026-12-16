@@ -858,6 +858,8 @@ a {
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   transform-origin: 50% 90%;
 }
 
@@ -898,4 +900,34 @@ a {
   .shake-hint {
     animation: none;
   }
+}
+
+/* Night theme for the recipient's screen (style "Ночной") */
+body.theme-night {
+  background:
+    radial-gradient(ellipse 110% 70% at 50% -10%, #34588f 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 100% 30%, rgba(120, 100, 170, 0.28) 0%, transparent 55%),
+    linear-gradient(180deg, #0d1730 0%, #1b3057 45%, #34507d 100%);
+}
+
+body.theme-night .brand,
+body.theme-night .brand span,
+body.theme-night .shake-hint {
+  color: #bcdcec;
+}
+
+body.theme-night .reveal-greeting {
+  color: #b9e0ef;
+}
+
+body.theme-night .reveal-message {
+  color: #eef4fb;
+}
+
+body.theme-night .reveal-from {
+  color: #b9c9dc;
+}
+
+body.theme-night .reveal-from strong {
+  color: #f2d98b;
 }

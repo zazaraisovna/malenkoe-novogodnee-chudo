@@ -205,6 +205,7 @@ export async function recordGiftVideo(
   }));
 
   const durationMs = 5200;
+  const night = gift.style === 'night';
   const start = performance.now();
   let last = start;
   let raf = 0;
@@ -217,15 +218,15 @@ export async function recordGiftVideo(
     const sway = Math.sin(now / 420) * 0.035;
 
     const g = ctx.createLinearGradient(0, 0, 0, height);
-    g.addColorStop(0, '#9fc9d8');
-    g.addColorStop(0.45, '#c9e2eb');
-    g.addColorStop(1, '#eef3f5');
+    g.addColorStop(0, night ? '#0d1730' : '#9fc9d8');
+    g.addColorStop(0.45, night ? '#1b3057' : '#c9e2eb');
+    g.addColorStop(1, night ? '#34507d' : '#eef3f5');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, width, height);
 
     // soft pink/mint atmosphere
     const a1 = ctx.createRadialGradient(width, 180, 20, width, 180, 420);
-    a1.addColorStop(0, 'rgba(242,201,212,0.45)');
+    a1.addColorStop(0, night ? 'rgba(120,100,170,0.3)' : 'rgba(242,201,212,0.45)');
     a1.addColorStop(1, 'transparent');
     ctx.fillStyle = a1;
     ctx.fillRect(0, 0, width, height);
@@ -258,15 +259,15 @@ export async function recordGiftVideo(
       Math.max(0, Math.min(1, (t - from) / (to - from)));
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = `rgba(90,151,173,${0.98 * fadeIn(0.38, 0.5)})`;
+    ctx.fillStyle = `rgba(${night ? '185,224,239' : '90,151,173'},${0.98 * fadeIn(0.38, 0.5)})`;
     ctx.font = '600 58px Caveat, cursive';
     wrapText(ctx, `С Новым годом, ${gift.recipientName}!`, width / 2, 830, width - 96, 62);
 
-    ctx.fillStyle = `rgba(44,58,71,${0.92 * fadeIn(0.52, 0.64)})`;
+    ctx.fillStyle = `rgba(${night ? '238,244,251' : '44,58,71'},${0.92 * fadeIn(0.52, 0.64)})`;
     ctx.font = '600 28px Nunito, system-ui, sans-serif';
     wrapParagraphs(ctx, gift.message, width / 2, 950, width - 120, 36);
 
-    ctx.fillStyle = `rgba(90,107,120,${0.95 * fadeIn(0.68, 0.8)})`;
+    ctx.fillStyle = `rgba(${night ? '185,201,220' : '90,107,120'},${0.95 * fadeIn(0.68, 0.8)})`;
     ctx.font = '700 26px Nunito, system-ui, sans-serif';
     const prefix = signoffPrefix(gift.signoff);
     ctx.fillText(
@@ -278,10 +279,10 @@ export async function recordGiftVideo(
     // brand footer chip
     ctx.globalAlpha = 0.85;
     roundRect(ctx, width / 2 - 160, 1204, 320, 40, 20);
-    ctx.fillStyle = 'rgba(255,251,254,0.7)';
+    ctx.fillStyle = night ? 'rgba(15,26,52,0.6)' : 'rgba(255,251,254,0.7)';
     ctx.fill();
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#5a6b78';
+    ctx.fillStyle = night ? '#b9c9dc' : '#5a6b78';
     ctx.font = '700 18px Nunito, system-ui, sans-serif';
     ctx.fillText('Маленькое новогоднее чудо', width / 2, 1230);
 

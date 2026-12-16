@@ -23,26 +23,108 @@ function starPath(cx: number, cy: number, outer: number, inner: number): string 
 }
 
 /** Gradients shared by the scenes (same palette as before, just with depth). */
-function sceneDefs(uid: string): string {
+interface Palette {
+  snowTop: [string, string];
+  snowBack: [string, string];
+  wall: [string, string];
+  roofShade: [string, string];
+  pineLight: [string, string];
+  pineDark: [string, string];
+  wood: [string, string];
+  giftPink: [string, string];
+  giftBlue: [string, string];
+  giftGold: [string, string];
+}
+
+const DAY: Palette = {
+  snowTop: ['#ffffff', '#e3eff5'],
+  snowBack: ['#dcebf2', '#c6dbe6'],
+  wall: ['#fcf5eb', '#e9d8c3'],
+  roofShade: ['#f0b4bc', '#d68893'],
+  pineLight: ['#72a686', '#477a5f'],
+  pineDark: ['#5a8f72', '#3b6851'],
+  wood: ['#9c7867', '#775746'],
+  giftPink: ['#f2b6be', '#dc8c98'],
+  giftBlue: ['#bcdeee', '#8fc1d8'],
+  giftGold: ['#f3d88e', '#dbb766'],
+};
+
+/** Moonlit version: same shapes, blue-ish and dim; the warm light stands out against it. */
+const NIGHT: Palette = {
+  snowTop: ['#e2ecf9', '#a9bfdc'],
+  snowBack: ['#95aecf', '#7e98bd'],
+  wall: ['#cbbfb6', '#9c8f89'],
+  roofShade: ['#a8708a', '#7b4d6a'],
+  pineLight: ['#3f6d6b', '#2b5058'],
+  pineDark: ['#34625f', '#244549'],
+  wood: ['#6c5449', '#4d3a33'],
+  giftPink: ['#c98fa1', '#9d687a'],
+  giftBlue: ['#8aaec9', '#6086a6'],
+  giftGold: ['#d2b673', '#a58a4b'],
+};
+
+/** Hard-coded colours inside the scenes that need a night counterpart. */
+const NIGHT_COLORS: [RegExp, string][] = [
+  [/#fff(?![0-9a-f])/gi, '#e4edf9'],
+  [/#6f9a7d/gi, '#3f6b63'],
+  [/#7aa788/gi, '#43716b'],
+  [/#8b6b5a/gi, '#5a453c'],
+  [/#f3e6d3/gi, '#b8a897'],
+  [/#b7d0db/gi, '#5e7898'],
+  [/#d48993/gi, '#8c566f'],
+  [/#f7f0d8/gi, '#c3bea6'],
+  [/#f8fbfd/gi, '#dbe6f4'],
+  [/#f1f7fa/gi, '#cfdcec'],
+];
+
+function nightify(svg: string): string {
+  return NIGHT_COLORS.reduce((acc, [from, to]) => acc.replace(from, to), svg);
+}
+
+/** Moon and stars inside the glass (night style only). */
+function skyMarkup(style: GlobeStyleId, uid: string): string {
+  if (style !== 'night') return '';
+  const stars: [number, number, number][] = [
+    [96, 34, 1.3], [128, 44, 1], [150, 66, 1.4], [44, 78, 1], [118, 24, 0.9], [76, 30, 1.1],
+    [160, 96, 0.9], [36, 104, 1.1], [104, 58, 0.8], [140, 30, 1], [84, 70, 0.8], [56, 36, 0.9],
+  ];
+  return `
+    <circle cx="64" cy="50" r="28" fill="url(#moonGlow-${uid})"/>
+    <mask id="moonMask-${uid}"><rect width="200" height="214" fill="#fff"/><circle cx="70.5" cy="46" r="10" fill="#000"/></mask>
+    <circle cx="64" cy="50" r="11.5" fill="#f8f1d2" mask="url(#moonMask-${uid})"/>
+    ${stars
+      .map(
+        ([x, y, r], i) =>
+          `<circle class="night-star" style="animation-delay:${((i * 0.37) % 2.4).toFixed(2)}s" cx="${x}" cy="${y}" r="${r}" fill="#fff6d8"/>`,
+      )
+      .join('')}`;
+}
+
+function sceneDefs(uid: string, style: GlobeStyleId = 'classic'): string {
+  const pal = style === 'night' ? NIGHT : DAY;
   const lin = (id: string, a: string, b: string, dir = 'x1="0" y1="0" x2="0" y2="1"') =>
     `<linearGradient id="${id}-${uid}" ${dir}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
   const diag = 'x1="0" y1="0" x2="1" y2="1"';
   return `
-    ${lin('snowTop', '#ffffff', '#e3eff5')}
-    ${lin('snowBack', '#dcebf2', '#c6dbe6')}
-    ${lin('wall', '#fcf5eb', '#e9d8c3', 'x1="0" y1="0" x2="1" y2="0"')}
-    ${lin('roofShade', '#f0b4bc', '#d68893', diag)}
-    ${lin('pineLight', '#72a686', '#477a5f', diag)}
-    ${lin('pineDark', '#5a8f72', '#3b6851', diag)}
-    ${lin('wood', '#9c7867', '#775746', 'x1="0" y1="0" x2="1" y2="0"')}
-    ${lin('giftPink', '#f2b6be', '#dc8c98', diag)}
-    ${lin('giftBlue', '#bcdeee', '#8fc1d8', diag)}
-    ${lin('giftGold', '#f3d88e', '#dbb766', diag)}
+    ${lin('snowTop', pal.snowTop[0], pal.snowTop[1])}
+    ${lin('snowBack', pal.snowBack[0], pal.snowBack[1])}
+    ${lin('wall', pal.wall[0], pal.wall[1], 'x1="0" y1="0" x2="1" y2="0"')}
+    ${lin('roofShade', pal.roofShade[0], pal.roofShade[1], diag)}
+    ${lin('pineLight', pal.pineLight[0], pal.pineLight[1], diag)}
+    ${lin('pineDark', pal.pineDark[0], pal.pineDark[1], diag)}
+    ${lin('wood', pal.wood[0], pal.wood[1], 'x1="0" y1="0" x2="1" y2="0"')}
+    ${lin('giftPink', pal.giftPink[0], pal.giftPink[1], diag)}
+    ${lin('giftBlue', pal.giftBlue[0], pal.giftBlue[1], diag)}
+    ${lin('giftGold', pal.giftGold[0], pal.giftGold[1], diag)}
     ${lin('collar', '#ecdbb0', '#a98957')}
     <linearGradient id="glassBottom-${uid}" x1="0" y1="0" x2="0" y2="1">
       <stop offset=".62" stop-color="#4c7488" stop-opacity="0"/>
       <stop offset="1" stop-color="#4c7488" stop-opacity=".18"/>
     </linearGradient>
+    <radialGradient id="moonGlow-${uid}">
+      <stop offset="0" stop-color="#fff6d8" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fff6d8" stop-opacity="0"/>
+    </radialGradient>
     <radialGradient id="shadowGrad-${uid}">
       <stop offset="0" stop-color="#5f8497" stop-opacity=".38"/>
       <stop offset="1" stop-color="#5f8497" stop-opacity="0"/>
@@ -70,7 +152,7 @@ const mound = (uid: string, y = 142) =>
   `<path d="M40 153C56 ${y} 80 ${y - 2} 100 ${y} C122 ${y - 2} 146 ${y} 160 153Z" fill="url(#snowTop-${uid})"/>
    <path d="M40 153C56 ${y} 80 ${y - 2} 100 ${y} C122 ${y - 2} 146 ${y} 160 153" fill="none" stroke="#b9d1de" stroke-width=".9" opacity=".6"/>`;
 
-function worldSvg(world: WorldId, uid: string): string {
+function worldMarkup(world: WorldId, uid: string): string {
   switch (world) {
     case 'cozy-house':
       return `
@@ -208,6 +290,11 @@ function worldSvg(world: WorldId, uid: string): string {
   }
 }
 
+function worldSvg(world: WorldId, uid: string, style: GlobeStyleId = 'classic'): string {
+  const svg = worldMarkup(world, uid);
+  return style === 'night' ? nightify(svg) : svg;
+}
+
 function decorationsSvg(d: DecorationsState): string {
   const parts: string[] = [];
   if (d.stars) {
@@ -278,6 +365,13 @@ function styleGlass(
         stroke: '#c5e4ef',
         rim: '#7eb6c9',
         tint: 'rgba(122, 182, 206, 0.22)',
+      };
+    case 'night':
+      return {
+        fill: `url(#glassNight-${uid})`,
+        stroke: '#9db4d6',
+        rim: '#6f8fc0',
+        tint: 'rgba(40, 62, 110, 0.18)',
       };
     default:
       return {
@@ -373,11 +467,15 @@ export function patchGlobe(
   setAttrs('rim', { stroke: glass.rim });
 
   const world = globe.querySelector('[data-slot="world"]');
-  if (world) world.innerHTML = worldSvg(gift.world, uid);
+  if (world) world.innerHTML = worldSvg(gift.world, uid, gift.style);
+  const sky = globe.querySelector('[data-slot="sky"]');
+  if (sky) sky.innerHTML = skyMarkup(gift.style, uid);
+  const defs = globe.querySelector('[data-slot="scenedefs"]');
+  if (defs) defs.innerHTML = sceneDefs(uid, gift.style);
   const deco = globe.querySelector('[data-slot="deco"]');
   if (deco) deco.innerHTML = decorationsSvg(gift.decorations);
 
-  (['classic', 'pink', 'blue'] as GlobeStyleId[]).forEach((id) => {
+  (['classic', 'pink', 'blue', 'night'] as GlobeStyleId[]).forEach((id) => {
     globe.classList.toggle(`snow-globe--${id}`, id === gift.style);
   });
 }
@@ -432,6 +530,11 @@ export function renderGlobe(options: GlobeRenderOptions): string {
             <stop offset="42%" stop-color="#f8d8e1" stop-opacity=".55"/>
             <stop offset="100%" stop-color="#e59aaa" stop-opacity=".42"/>
           </radialGradient>
+          <linearGradient id="glassNight-${uid}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#16244a"/>
+            <stop offset="55%" stop-color="#27406f"/>
+            <stop offset="100%" stop-color="#40608f"/>
+          </linearGradient>
           <radialGradient id="glassBlue-${uid}" cx="34%" cy="26%" r="72%">
             <stop offset="0%" stop-color="#f5fbff" stop-opacity=".98"/>
             <stop offset="42%" stop-color="#b9dce9" stop-opacity=".55"/>
@@ -454,8 +557,9 @@ export function renderGlobe(options: GlobeRenderOptions): string {
           <clipPath id="globeClip-${uid}">
             <circle cx="100" cy="94" r="78"/>
           </clipPath>
-          ${warmLiteDef(uid)}${sceneDefs(uid)}
+          ${warmLiteDef(uid)}
         </defs>
+        <defs data-slot="scenedefs">${sceneDefs(uid, gift.style)}</defs>
 
         <ellipse class="snow-globe__base-shadow" cx="100" cy="202" rx="52" ry="9" fill="#1f2a3333"/>
 
@@ -469,9 +573,10 @@ export function renderGlobe(options: GlobeRenderOptions): string {
 
         <g clip-path="url(#globeClip-${uid})">
           <circle data-slot="glass" cx="100" cy="94" r="78" fill="${glass.fill}"/>
+          <g data-slot="sky">${skyMarkup(gift.style, uid)}</g>
           <ellipse cx="100" cy="148" rx="70" ry="28" fill="url(#ground-${uid})"/>
           <circle class="globe-warmlite" cx="100" cy="120" r="55" fill="url(#warmLite-${uid})"/>
-          <g data-slot="world">${worldSvg(gift.world, uid)}</g>
+          <g data-slot="world">${worldSvg(gift.world, uid, gift.style)}</g>
           <g data-slot="deco">${decorationsSvg(gift.decorations)}</g>
           <g class="snow-globe__snow-layers" aria-hidden="true">
             ${snowLayerMarkup()}

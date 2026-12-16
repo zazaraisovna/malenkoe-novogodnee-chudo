@@ -4,7 +4,7 @@ import { createBlankGift } from '../src/gift/encode.ts';
 import { renderGlobe } from '../src/globe/render.ts';
 import { extractSvg } from '../src/gift/video.ts';
 
-const styles = ['classic', 'pink', 'blue'] as const;
+const styles = ['classic', 'pink', 'blue', 'night'] as const;
 const worlds = ['cozy-house', 'tree-gifts', 'fairy-clearing'] as const;
 
 for (const style of styles) {

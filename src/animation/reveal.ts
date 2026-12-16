@@ -185,6 +185,8 @@ export function mountReveal(
   // --- Shake to open: wiggle with a finger / mouse, or shake the phone ---
   const stage = root.querySelector<HTMLElement>('[data-globe-host]');
   const globeNode = globeEl as HTMLElement | null;
+  const night = gift.style === 'night';
+  document.body.classList.toggle('theme-night', night);
   const meter = new ShakeMeter();
   const cleanups: Array<() => void> = [];
   let started = false;
@@ -251,9 +253,9 @@ export function mountReveal(
 
     stage.addEventListener('pointermove', (event) => {
       if (!down || started) return;
-      const { energy, reversal } = meter.push(event.clientX, event.clientY, performance.now());
+      const { energy, tick } = meter.push(event.clientX, event.clientY, performance.now());
       tilt(event.clientX - startX, event.clientY - startY);
-      if (reversal) feedback();
+      if (tick) feedback();
       setStir(energy);
       if (energy >= 1) begin();
     });
@@ -267,39 +269,29 @@ export function mountReveal(
     };
     stage.addEventListener('pointerup', () => {
       release();
-      // iOS permission, when required, can only be requested from a gesture.
-      // Android starts listening on page load below.
-      if (motionNeedsPermission()) void enableMotion();
+      // iOS only allows motion access from a gesture, so ask on the first touch.
+      void enableMotion();
     });
     stage.addEventListener('pointercancel', release);
+    // A long press on Android would open a context menu / start dragging the SVG.
+    stage.addEventListener('contextmenu', (event) => event.preventDefault());
+    stage.addEventListener('dragstart', (event) => event.preventDefault());
   }
 
   let motionOn = false;
-  let deviceShakeCount = 0;
-  let lastDeviceShake = 0;
   const enableMotion = async () => {
     if (motionOn || started || cancelled) return;
     if (!(await requestMotionAccess()) || started || cancelled) return;
     motionOn = true;
     cleanups.push(
       watchDeviceShake(() => {
-        const now = performance.now();
-        deviceShakeCount = now - lastDeviceShake > 1800 ? 1 : deviceShakeCount + 1;
-        lastDeviceShake = now;
-        // Motion events arrive at different rates across Android browsers.
-        // A stronger impulse with gentler decay makes a real shake accumulate
-        // reliably while the detector still filters ordinary movement.
-        meter.addImpulse(0.38, performance.now());
+        meter.addImpulse(0.24, performance.now());
         feedback();
         check();
-        // The detector has already filtered sensor noise. Requiring a short
-        // sequence avoids relying on energy surviving between sparse events.
-        if (deviceShakeCount >= 3) begin();
       }),
     );
   };
-  // Start as soon as the recipient screen appears where permission is not
-  // gated by the browser (including Android). iOS prompts on first gesture.
+  // Android / desktop need no permission, so shaking works right away.
   if (!motionNeedsPermission()) void enableMotion();
 
   // Energy drains and the visuals follow even when the pointer is still.
@@ -313,6 +305,7 @@ export function mountReveal(
   });
 
   return () => {
+    document.body.classList.remove('theme-night');
     cancelled = true;
     timers.forEach((id) => window.clearTimeout(id));
     cleanups.splice(0).forEach((fn) => fn());
