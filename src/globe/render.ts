@@ -152,7 +152,7 @@ const mound = (uid: string, y = 142) =>
   `<path d="M40 153C56 ${y} 80 ${y - 2} 100 ${y} C122 ${y - 2} 146 ${y} 160 153Z" fill="url(#snowTop-${uid})"/>
    <path d="M40 153C56 ${y} 80 ${y - 2} 100 ${y} C122 ${y - 2} 146 ${y} 160 153" fill="none" stroke="#b9d1de" stroke-width=".9" opacity=".6"/>`;
 
-function worldMarkup(world: WorldId, uid: string): string {
+function worldMarkup(world: WorldId, uid: string, night = false): string {
   switch (world) {
     case 'cozy-house':
       return `
@@ -268,13 +268,20 @@ function worldMarkup(world: WorldId, uid: string): string {
         <g class="world world-clearing">
           <path d="M40 153C54 130 78 124 100 134C122 124 148 130 162 153Z" fill="url(#snowBack-${uid})"/>
           ${mound(uid, 140)}
-          <path class="globe-rays" d="M100 116L90 68h20zM100 116L66 80l9-8zM100 116L134 80l-9-8z" fill="url(#rayGrad-${uid})"/>
+          ${night ? '' : `<path class="globe-rays" d="M100 116L90 68h20zM100 116L66 80l9-8zM100 116L134 80l-9-8z" fill="url(#rayGrad-${uid})"/>`}
           ${tree(56, 150, 28, 30)}
           ${tree(80, 151, 22, 26)}
           ${tree(138, 150, 32, 34)}
-          <circle class="globe-clearing-halo" cx="100" cy="116" r="24" fill="url(#orbGlow-${uid})"/>
+          ${night
+            ? `<ellipse class="globe-lightpool" cx="100" cy="148" rx="30" ry="5" fill="url(#poolLight-${uid})"/>
+          <path d="M100 122v27" stroke="#4d3a33" stroke-width="2.2" stroke-linecap="round"/>
+          <circle class="globe-clearing-halo" cx="100" cy="116" r="15" fill="url(#orbGlow-${uid})"/>
+          <rect class="globe-clearing-core" x="95.5" y="110" width="9" height="12" rx="3" fill="#c3bea6"/>
+          <path d="M94.5 110.6h11l-1.6-3.4h-7.8z" fill="#4d3a33"/>
+          <path d="M96 122.6h8" stroke="#4d3a33" stroke-width="1.6" stroke-linecap="round"/>`
+            : `<circle class="globe-clearing-halo" cx="100" cy="116" r="24" fill="url(#orbGlow-${uid})"/>
           <circle cx="100" cy="116" r="8" fill="#f7f0d8" class="globe-clearing-core"/>
-          <circle cx="100" cy="116" r="3.4" fill="#fff8e8"/>
+          <circle cx="100" cy="116" r="3.4" fill="#fff8e8"/>`}
           <path d="M90 150c8-12 14-16 20-8 5-10 12-12 20 4" fill="none" stroke="#c9b28a" stroke-width="2.2" stroke-linecap="round"/>
           <path d="M90 149c8-12 14-16 20-8" fill="none" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".6"/>
           <circle cx="68" cy="143" r="3" fill="#f2c9d4"/><circle cx="67" cy="142" r=".8" fill="#fff" opacity=".8"/>
@@ -291,8 +298,9 @@ function worldMarkup(world: WorldId, uid: string): string {
 }
 
 function worldSvg(world: WorldId, uid: string, style: GlobeStyleId = 'classic'): string {
-  const svg = worldMarkup(world, uid);
-  return style === 'night' ? nightify(svg) : svg;
+  const night = style === 'night';
+  const svg = worldMarkup(world, uid, night);
+  return night ? nightify(svg) : svg;
 }
 
 function decorationsSvg(d: DecorationsState): string {
