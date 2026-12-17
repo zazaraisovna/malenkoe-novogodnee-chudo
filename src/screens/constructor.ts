@@ -330,7 +330,7 @@ export function renderConstructor(root: HTMLElement, step: number): void {
     saveGiftLocally(gift);
     sessionStorage.setItem(`mnch:payload:${gift.id}`, encodeGiftPayload(gift));
     sessionStorage.removeItem(DRAFT_KEY);
-    navigate({ name: 'offer', id: gift.id });
+    navigate({ name: 'result', id: gift.id });
   });
 
   paintPanel();

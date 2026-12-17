@@ -13,8 +13,6 @@ export interface ShareContext {
   statusLabel: string;
   /** Short secondary line (demo vs future commercial). */
   statusDetail: string;
-  /** Optional aside about future commercial / cloud. */
-  commercialNote: string;
 }
 
 function isLocalHost(hostname: string): boolean {
@@ -57,7 +55,6 @@ export function buildShareContext(payload: string): ShareContext {
       usesConfiguredOrigin: true,
       statusLabel: 'Ссылка на опубликованном домене',
       statusDetail: 'Подарок в адресе · сервер не обязателен',
-      commercialNote: 'Облачные короткие ссылки и коммерческие дизайны — позже.',
     };
   }
 
@@ -72,8 +69,6 @@ export function buildShareContext(payload: string): ShareContext {
       usesConfiguredOrigin: false,
       statusLabel: 'Локальное демо',
       statusDetail: 'Не публичная ссылка · только этот компьютер / демо-сервер',
-      commercialNote:
-        'Публичный домен и коммерческая отправка появятся отдельно — сейчас без имитации.',
     };
   }
 
@@ -83,7 +78,6 @@ export function buildShareContext(payload: string): ShareContext {
     usesConfiguredOrigin: false,
     statusLabel: 'Ссылка с этого сайта',
     statusDetail: 'Подарок в адресе · без сервера',
-    commercialNote: 'Облачные короткие ссылки и коммерческие дизайны — позже.',
   };
 }
 

@@ -72,7 +72,6 @@ export function renderResult(root: HTMLElement, id: string): void {
           <strong>${escapeHtml(share.statusLabel)}</strong>
           <span>${escapeHtml(share.statusDetail)}</span>
         </div>
-        <p class="status-aside">${escapeHtml(share.commercialNote)}</p>
         <div class="result-actions">
           <button type="button" class="btn btn--primary btn--block" data-send>Отправить подарок</button>
           ${
@@ -83,6 +82,23 @@ export function renderResult(root: HTMLElement, id: string): void {
           <button type="button" class="btn btn--ghost btn--block" data-copy>Скопировать ссылку</button>
           <button type="button" class="btn btn--ghost btn--block btn--quiet" data-view>Посмотреть как получатель</button>
         </div>
+        <section class="result-offer" aria-labelledby="result-offer-title">
+          <h2 id="result-offer-title">Понравилось? Создайте подарки для других близких</h2>
+          <p>Дополнительные подарки для родных и друзей — в течение года.</p>
+          <div class="result-offer__packages">
+            <article class="result-offer__package">
+              <strong>5 подарков</strong><span>99 ₽</span>
+              <small>Срок использования — 12 месяцев</small>
+              <button type="button" class="btn btn--ghost" data-interest="5">Выбрать 5 подарков</button>
+            </article>
+            <article class="result-offer__package">
+              <strong>10 подарков</strong><span>149 ₽</span>
+              <small>Срок использования — 12 месяцев</small>
+              <button type="button" class="btn btn--ghost" data-interest="10">Выбрать 10 подарков</button>
+            </article>
+          </div>
+          <p class="result-offer__notice" data-offer-notice role="status" hidden></p>
+        </section>
       </div>
     </section>
   `;
@@ -115,6 +131,17 @@ export function renderResult(root: HTMLElement, id: string): void {
 
   root.querySelector('[data-view]')?.addEventListener('click', () => {
     navigate({ name: 'open', payload });
+  });
+
+  root.querySelectorAll<HTMLButtonElement>('[data-interest]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const notice = root.querySelector<HTMLElement>('[data-offer-notice]');
+      if (notice) {
+        notice.textContent = 'Скоро здесь можно будет приобрести дополнительные подарки. Пока вы можете продолжать пользоваться бесплатным конструктором';
+        notice.hidden = false;
+      }
+      showToast('Покупка пока недоступна');
+    });
   });
 
   const videoBtn = root.querySelector<HTMLButtonElement>('[data-video]');
