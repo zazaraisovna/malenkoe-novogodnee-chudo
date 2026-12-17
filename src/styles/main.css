@@ -518,12 +518,13 @@ a {
 .result-offer h2 { margin: 0 0 4px; font-size: 1rem; line-height: 1.25; }
 .result-offer > p { margin: 0 0 10px; color: var(--ink-soft); font-size: 0.86rem; }
 .result-offer__packages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.result-offer__package { display: grid; gap: 3px; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.64); }
+.result-offer__package { display: grid; gap: 5px; padding: 12px; border: 1px solid rgba(120, 153, 165, 0.16); border-radius: 14px; background: rgba(255, 255, 255, 0.64); }
+.result-offer__package--value { border-color: rgba(92, 138, 110, 0.32); background: rgba(184, 224, 210, 0.22); }
 .result-offer__package strong { font-size: 0.93rem; }
 .result-offer__package span { color: var(--pine-deep); font-size: 1.1rem; font-weight: 800; }
-.result-offer__package small { min-height: 2.4em; color: var(--ink-soft); font-size: 0.72rem; }
-.result-offer__package .btn { min-height: 40px; padding: 8px 6px; font-size: 0.78rem; }
-.result-offer__notice { margin: 10px 0 0 !important; padding: 10px; border-radius: 12px; background: rgba(126, 182, 201, 0.16); color: var(--ink) !important; }
+.result-offer__package small { min-height: 2.4em; color: var(--ink-soft); font-size: 0.76rem; }
+.result-offer__package .btn { min-height: 48px; padding: 10px; font-size: 0.86rem; }
+.result-offer__caption { margin: 10px 0 0 !important; color: var(--ink-soft); font-size: 0.76rem !important; }
 
 @media (max-width: 380px) {
   .result-offer { padding: 11px; }

@@ -84,20 +84,20 @@ export function renderResult(root: HTMLElement, id: string): void {
         </div>
         <section class="result-offer" aria-labelledby="result-offer-title">
           <h2 id="result-offer-title">Понравилось? Создайте подарки для других близких</h2>
-          <p>Дополнительные подарки для родных и друзей — в течение года.</p>
+          <p>Создавайте персональные поздравления для родных и друзей — на дни рождения, праздники и просто без повода.</p>
           <div class="result-offer__packages">
             <article class="result-offer__package">
-              <strong>5 подарков</strong><span>99 ₽</span>
-              <small>Срок использования — 12 месяцев</small>
-              <button type="button" class="btn btn--ghost" data-interest="5">Выбрать 5 подарков</button>
+              <strong>Пакет 5 подарков</strong><span>99 ₽</span>
+              <small>19,80 ₽ за подарок · действует 12 месяцев</small>
+              <button type="button" class="btn btn--soft" data-interest="5">Выбрать 5</button>
             </article>
-            <article class="result-offer__package">
-              <strong>10 подарков</strong><span>149 ₽</span>
-              <small>Срок использования — 12 месяцев</small>
-              <button type="button" class="btn btn--ghost" data-interest="10">Выбрать 10 подарков</button>
+            <article class="result-offer__package result-offer__package--value">
+              <strong>Пакет 10 подарков</strong><span>149 ₽</span>
+              <small>14,90 ₽ за подарок · действует 12 месяцев</small>
+              <button type="button" class="btn btn--soft" data-interest="10">Выбрать 10</button>
             </article>
           </div>
-          <p class="result-offer__notice" data-offer-notice role="status" hidden></p>
+          <p class="result-offer__caption">Пакет действует 12 месяцев. Каждый подарок можно скачать и отправить по ссылке.</p>
         </section>
       </div>
     </section>
@@ -135,11 +135,6 @@ export function renderResult(root: HTMLElement, id: string): void {
 
   root.querySelectorAll<HTMLButtonElement>('[data-interest]').forEach((button) => {
     button.addEventListener('click', () => {
-      const notice = root.querySelector<HTMLElement>('[data-offer-notice]');
-      if (notice) {
-        notice.textContent = 'Скоро здесь можно будет приобрести дополнительные подарки. Пока вы можете продолжать пользоваться бесплатным конструктором';
-        notice.hidden = false;
-      }
       showToast('Покупка пока недоступна');
     });
   });
