@@ -39,6 +39,7 @@ export type AppRoute =
   | { name: 'home' }
   | { name: 'create'; step: number }
   | { name: 'result'; id: string }
+  | { name: 'offer'; id: string }
   | { name: 'open'; payload: string }
   | { name: 'gift'; id: string };
 

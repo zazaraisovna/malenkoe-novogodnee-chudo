@@ -3,6 +3,7 @@ import { onNavigate, parseRoute } from './router';
 import { renderHome } from './screens/home';
 import { renderConstructor } from './screens/constructor';
 import { renderResult } from './screens/result';
+import { renderOffer } from './screens/offer';
 import {
   renderRecipientFromId,
   renderRecipientFromPayload,
@@ -71,6 +72,9 @@ export function startApp(root: HTMLElement): void {
         break;
       case 'result':
         renderResult(root, route.id);
+        break;
+      case 'offer':
+        renderOffer(root, route.id);
         break;
       case 'open':
         cleanup = renderRecipientFromPayload(root, route.payload);

@@ -14,6 +14,10 @@ export function parseRoute(hash = window.location.hash): AppRoute {
     return { name: 'result', id: decodeURIComponent(parts[1]) };
   }
 
+  if (parts[0] === 'offer' && parts[1]) {
+    return { name: 'offer', id: decodeURIComponent(parts[1]) };
+  }
+
   if (parts[0] === 'o' && parts[1]) {
     return { name: 'open', payload: parts[1] };
   }
@@ -33,6 +37,8 @@ export function routeToHash(route: AppRoute): string {
       return `#/create/${route.step}`;
     case 'result':
       return `#/result/${encodeURIComponent(route.id)}`;
+    case 'offer':
+      return `#/offer/${encodeURIComponent(route.id)}`;
     case 'open':
       return `#/o/${route.payload}`;
     case 'gift':
