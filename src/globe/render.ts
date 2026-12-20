@@ -578,6 +578,7 @@ export function renderGlobe(options: GlobeRenderOptions): string {
         <ellipse cx="100" cy="166" rx="28" ry="2.8" fill="#f0e2c0" opacity=".7"/>
         <path d="M78 178h44" stroke="#a07d4e" stroke-opacity=".35" stroke-width="2" stroke-linecap="round"/>
         <circle cx="100" cy="186" r="3" fill="#e8c97a" opacity=".85"/>
+        ${options.thumb ? '' : '<text x="100" y="199" text-anchor="middle" font-family="system-ui, sans-serif" font-size="4.2" font-weight="600" letter-spacing=".2" fill="#fff4d8" fill-opacity=".88">Azaliya Games</text>'}
 
         <g clip-path="url(#globeClip-${uid})">
           <circle data-slot="glass" cx="100" cy="94" r="78" fill="${glass.fill}"/>

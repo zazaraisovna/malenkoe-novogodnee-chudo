@@ -15,8 +15,6 @@ import { escapeHtml } from '../gift/sanitize';
 import { renderGlobe } from '../globe/render';
 import { navigate } from '../router';
 import { ambientSnowHtml, showToast } from '../ui/ambient';
-import { trackFunnel } from '../gift/analytics';
-
 function resolvePayload(id: string): string | null {
   const fromSession = sessionStorage.getItem(`mnch:payload:${id}`);
   if (fromSession) return fromSession;
@@ -82,23 +80,14 @@ export function renderResult(root: HTMLElement, id: string): void {
           <button type="button" class="btn btn--ghost btn--block" data-copy>Скопировать ссылку</button>
           <button type="button" class="btn btn--ghost btn--block btn--quiet" data-view>Посмотреть как получатель</button>
         </div>
-        <section class="result-offer" aria-labelledby="result-offer-title">
-          <h2 id="result-offer-title">Понравилось? Создайте подарки для других близких</h2>
-          <p>Создавайте персональные поздравления для родных и друзей — на дни рождения, праздники и просто без повода.</p>
-          <div class="result-offer__packages">
-            <article class="result-offer__package">
-              <strong>Пакет 5 подарков</strong><span>99 ₽</span>
-              <small>19,80 ₽ за подарок · действует 12 месяцев</small>
-              <button type="button" class="btn btn--soft" data-interest="5">Выбрать 5</button>
-            </article>
-            <article class="result-offer__package result-offer__package--value">
-              <strong>Пакет 10 подарков</strong><span>149 ₽</span>
-              <small>14,90 ₽ за подарок · действует 12 месяцев</small>
-              <button type="button" class="btn btn--soft" data-interest="10">Выбрать 10</button>
-            </article>
-          </div>
-          <p class="result-offer__caption">Пакет действует 12 месяцев. Каждый подарок можно скачать и отправить по ссылке.</p>
-        </section>
+        <aside class="author-card" aria-label="Автор проекта">
+          <strong>Понравилось это маленькое чудо?</strong>
+          <p>Я создаю небольшие игры и интерактивные проекты. Заглядывайте, там есть ещё интересное.</p>
+          <a class="author-link" href="https://t.me/zazaraisovna_chanel" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.8 4.4 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L6 13.5 1.1 12c-1.1-.3-1.1-1 .2-1.5L20.2 3c.9-.3 1.7.2 1.6 1.4Z"/></svg>
+            Telegram автора
+          </a>
+        </aside>
       </div>
     </section>
   `;
@@ -131,12 +120,6 @@ export function renderResult(root: HTMLElement, id: string): void {
 
   root.querySelector('[data-view]')?.addEventListener('click', () => {
     navigate({ name: 'open', payload });
-  });
-
-  root.querySelectorAll<HTMLButtonElement>('[data-interest]').forEach((button) => {
-    button.addEventListener('click', () => {
-      showToast('Покупка пока недоступна');
-    });
   });
 
   const videoBtn = root.querySelector<HTMLButtonElement>('[data-video]');
