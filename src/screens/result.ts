@@ -15,6 +15,7 @@ import { escapeHtml } from '../gift/sanitize';
 import { renderGlobe } from '../globe/render';
 import { navigate } from '../router';
 import { ambientSnowHtml, showToast } from '../ui/ambient';
+import { trackFunnel } from '../gift/analytics';
 function resolvePayload(id: string): string | null {
   const fromSession = sessionStorage.getItem(`mnch:payload:${id}`);
   if (fromSession) return fromSession;
