@@ -79,7 +79,7 @@ export function mountReveal(
           <span>Создано с теплом в Azaliya Games</span>
           <a class="author-link" href="https://t.me/zazaraisovna_chanel" target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.8 4.4 18.6 20c-.2 1.1-.9 1.4-1.8.9l-5-3.7-2.4 2.3c-.3.3-.5.5-1 .5l.4-5.1 9.3-8.4c.4-.4-.1-.6-.6-.2L6 13.5 1.1 12c-1.1-.3-1.1-1 .2-1.5L20.2 3c.9-.3 1.7.2 1.6 1.4Z"/></svg>
-            Telegram автора
+            Telegram авторки
           </a>
         </div>
       </div>
